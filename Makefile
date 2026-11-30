@@ -15,18 +15,24 @@
 #               .  oputdated: get newest version from repository (in mcphase~mcphase):
 #                  git pull origin  master6_1
 #               .  compile mcphaseexplorer 
-#                              mcphaseexplorer compiled using netbeans if modified, in order 
-#                               to use it: click on project right click package as zip. look in 
-#                               Output/Netbeans_mpe/dist/ and unzip mcphaseexplorer.zip
-#                               - store current bin/mcphaseexplorer as backup
-#                               - unzip it 
-#                               - move ions directory from old version to new and replace old version
-#                               in mcphas/bin/mcphaseexplorer* with new version.
-#                               - to avoid question on reload of .-jpg use own compiled  org-netbeans-modules-image.jar file:
-#                               cd bin ; mv mcphaseexplorer mcphaseexplorer_old ; unzip ../Output/Netbeansproject_mpe/McPhaseExplorer/dist/mcphaseexplorer.zip
-#                               mv mcphaseexplorer_old/ions  mcphaseexplorer/ ; cp ../Output/Netbeansproject_mpe/org-netbeans-modules-image.jar mcphaseexplorer/ide/modules/org-netbeans-modules-image.jar
+#                       mcphaseexplorer compiled using netbeans if modified, in order 
+#                       to use it: click on project right click package as zip. look for 
+#                               Output/Netbeans_mpe/dist/mcphaseexplorer.zip
+#                               (- store current bin/mcphaseexplorer as backup
+#                                - unzip it 
+#                                - move ions directory from old version to new and replace old version
+#                                  in mcphas/bin/mcphaseexplorer* with new version.
+#                                 - to avoid question on reload of .-jpg use own compiled  org-netbeans-modules-image.jar file:
+#                               ) =
+#                      cd bin ; mv mcphaseexplorer mcphaseexplorer_old ; unzip ../Output/Netbeansproject_mpe/McPhaseExplorer/dist/mcphaseexplorer.zip
+#                      mv mcphaseexplorer_old/ions  mcphaseexplorer/ ; cp ../Output/Netbeansproject_mpe/org-netbeans-modules-image.jar mcphaseexplorer/ide/modules/org-netbeans-modules-image.jar
 #
-#               .   make java [ compile java in Output/mcphase~mcphase/bin/jar, and make git to install it 
+#                      - beforequitting netbeans: clean (to delete unneccessary stuff from Netbeansproject_mpe/McPhaseExplorer)
+#                      - in Output/Netbeans_mpe/McPhaseExplorer/ update repository:
+#                          git commit -a -m "some hint on what is changed" 
+#                          git push -u origin main
+#
+#               .  make java [ compile java in Output/mcphase~mcphase/bin/jar, and make git to install it 
 #                              (usually not required because java needs recompile only when changes are made]
 #               .  update manual and latex in mcphase~mcphase/doc and create manual.pdf / html version with latex2html:
 #                               make git ; make manual
@@ -40,7 +46,7 @@
 #                                       on MAC latex2html:  if preview.sty is missing ---> "sudo tlmgr install preview"
 #                                   --> this will create online manual in directory manual
 #                                       copy this manual to the webpage: mkdir manual  |   put -r manual     (puts all files recursively)
-#               .   outdated: push all changes to github, in mcphase~mcphase:
+#               .   push all changes to github, in mcphase~mcphase:
 #                   git add bin/src/formfactor.c (to add new source files in case this is needed)
 #                   git commit -a -m 'some changes in charges.c singleion.c'
 #                   git push  -u origin master6_1
@@ -63,12 +69,13 @@
 #               set GIT MASTER ******************************************* 
 #                        ... after the next commit we should create a new branch by
 #                        git checkout -b master6_2
-#                         outdated: git push origin master6_2
+#                        git push origin master6_2
 #
-#               Note on compiling for windows on McOS: make sure MacPorts is installed from https://www.macports.org/install.php 
+#           Note on compiling for windows on McOS: 1) make sure MacPorts is installed from https://www.macports.org/install.php 
 #                                       and update it with : sudo port -v selfupdate
 #                                       using this the windows gnu compilers can be installed on Mac: 
 #                                                            sudo port install mingw-w64
+#                                       2) another possibility use hombrew to install mingw-w64
 #
 # 	    gfortran library not found: try to find it with: find / -name "*libgfortran*" 2>/dev/null
 #				and then do: 
@@ -134,7 +141,7 @@ gitdir = Output/mcphase~mcphase
 VERSION := $(shell sed -nE \
 	's/.*MCPHASVERSION[[:space:]]+"[^"]*([0-9]+\.[0-9]+)".*/\1/p' \
 	"version" | head -n 1)
-VERSION_TAG := $(subst .,_,$(VERSION))
+VERSION_TAG := $(subst .,_,$(VERSION))_$(shell date +%Y%m%d)
 
 .DEFAULT_GOAL := all
 
@@ -234,7 +241,7 @@ tutorial : vector
 	cd ./tutorial ; make
 
 java    : 
-	cd ./bin/jar ; make
+	cd ./Output/mcphase~mcphase/bin/jar ; make ; cd - ; make git
 
 package :  
 	$(MAKE) manual windows  tgz  
@@ -244,48 +251,13 @@ windows:
 	$(MAKE) clean 
 	unix2dos ./bin/*.pl ./demo/*.bat
 	substitute sleep wait ./demo/*.bat 
-	unix2dos ./examples/cecu2a/fit/watch*.bat
-	unix2dos ./examples/tmnic2/calc.bat
-	unix2dos ./examples/coo/calc.bat
-	unix2dos ./examples/dycu2iwata/calc.bat
-	unix2dos ./examples/gd3gao6/calc.bat
-	unix2dos ./examples/helix_spinwave/calc.bat
-	unix2dos ./examples/ho2ti2o7/*.bat
-	unix2dos ./examples/la2coo4/calc.bat
-	unix2dos ./examples/Ce3p_chain_cfphonon/calc.bat
-	unix2dos ./examples/Ce3p_tetragonalprim_cfphonon/calc.bat
-	unix2dos ./examples/CeAl2_cfphonon_cfstrict/phonons/calc.bat
-	unix2dos ./examples/CeAl2_cfphonon_cfstrict/CF/calc.bat
-	unix2dos ./examples/Cu2OSeO3/4interacting_tetrahedrons_noDM/calc.bat
-	unix2dos ./examples/Cu2OSeO3/nocluster_spinwave_model_noDM/calc.bat
-	unix2dos ./examples/LaCoO3_podlesnyak_polaron/calc.bat
-	unix2dos ./examples/LaCoO3_podlesnyak_polaron/2ions/calc.bat
-	unix2dos ./examples/LaCoO3_podlesnyak_polaron/3ions/calc.bat
-	unix2dos ./examples/LaCoO3_podlesnyak_polaron/5ions/calc.bat
-	unix2dos ./examples/LaCoO3_podlesnyak_polaron/7ions/calc.bat
-	unix2dos ./examples/lumno3/calc.bat
-	unix2dos ./examples/ndba2cu3o7/calcsta.bat
-	unix2dos ./examples/NiO/calc.bat
-	unix2dos ./examples/Pr3Pd20Si6/calc.bat
-	unix2dos ./examples/prni2b2c/fit/watch*.bat ./examples/prni2b2c/fit/calcsta 
-	unix2dos ./examples/prni2si2/calc.bat
-	unix2dos ./examples/pupd3/calc.bat
-	unix2dos ./examples/Ru3p_create_sipf/calc.bat ./examples/Ru3p_create_sipf/calcsta.bat
-	unix2dos ./examples/testic1ion/test.bat
-	unix2dos ./examples/tmcu2_cf_phonon/calc.bat
-	unix2dos ./examples/tungsten_phonons/calc.bat
-	unix2dos ./examples/upd3/calc.bat
-	unix2dos ./tutorial/07documentation_logbooks/calc.bat
-#	/Applications/IzPack/bin/compile izpack.xl -o $(HOME)/windows.jar
-#	python /Applications/IzPack/utils/wrappers/izpack2exe/izpack2exe.py --file=$(HOME)/windows.jar --no-upx --with-jdk=bin/zulu26.30.11-ca-jdk26.0.1-win_x64 --output=$(HOME)/mcph.exe
-#	rm $(HOME)/windows.jar
+	find ./examples ./tutorial -type f -name '*.bat' -exec unix2dos {} +
 	$(MAKE) winno
 
 winno:
 	dot_clean -mv ./
-#	docker run --rm -i -v "$$PWD:/work" amake/innosetup innosetup_mac.iss
 	cd bin/iss ; $(MAKE) clean ; $(MAKE) ; $(MAKE) clean
-	mv Output/McPhaseSetup*.exe $(HOME)/
+	mv Output/McPhaseSetup.exe $(HOME)/McPhaseSetup$(VERSION_TAG).exe
 
 tgz : 
 	$(MAKE) manual cleanexe clean all 
@@ -293,38 +265,7 @@ tgz :
 	dos2unix ./bin/*.pl
 	dos2unix ./demo/*.bat ./demo/demo
 	substitute wait sleep ./demo/*.bat 
-	dos2unix ./examples/cecu2a/fit/watch*.bat
-	dos2unix ./examples/tmnic2/calc.bat
-	dos2unix ./examples/coo/calc.bat
-	dos2unix ./examples/dycu2iwata/calc.bat
-	dos2unix ./examples/gd3gao6/calc.bat
-	dos2unix ./examples/helix_spinwave/calc.bat
-	dos2unix ./examples/ho2ti2o7/*.bat
-	dos2unix ./examples/la2coo4/calc.bat
-	dos2unix ./examples/Ce3p_chain_cfphonon/calc.bat
-	dos2unix ./examples/Ce3p_tetragonalprim_cfphonon/calc.bat
-	dos2unix ./examples/CeAl2_cfphonon_cfstrict/phonons/calc.bat
-	dos2unix ./examples/CeAl2_cfphonon_cfstrict/CF/calc.bat
-	dos2unix ./examples/Cu2OSeO3/4interacting_tetrahedrons_noDM/calc.bat
-	dos2unix ./examples/Cu2OSeO3/nocluster_spinwave_model_noDM/calc.bat
-	dos2unix ./examples/LaCoO3_podlesnyak_polaron/calc.bat
-	dos2unix ./examples/LaCoO3_podlesnyak_polaron/2ions/calc.bat
-	dos2unix ./examples/LaCoO3_podlesnyak_polaron/3ions/calc.bat
-	dos2unix ./examples/LaCoO3_podlesnyak_polaron/5ions/calc.bat
-	dos2unix ./examples/LaCoO3_podlesnyak_polaron/7ions/calc.bat
-	dos2unix ./examples/lumno3/calc.bat
-	dos2unix ./examples/ndba2cu3o7/calcsta.bat
-	dos2unix ./examples/NiO/calc.bat
-	dos2unix ./examples/Pr3Pd20Si6/calc.bat
-	dos2unix ./examples/prni2b2c/fit/watch*.bat ./examples/prni2b2c/fit/calcsta 
-	dos2unix ./examples/prni2si2/calc.bat
-	dos2unix ./examples/pupd3/calc.bat
-	dos2unix ./examples/Ru3p_create_sipf/calc.bat ./examples/Ru3p_create_sipf/calcsta.bat
-	dos2unix ./examples/testic1ion/test*.bat
-	dos2unix ./examples/tmcu2_cf_phonon/calc.bat
-	dos2unix ./examples/tungsten_phonons/calc.bat
-	dos2unix ./examples/upd3/calc.bat
-	dos2unix ./tutorial/07documentation_logbooks/calc.bat
+	find ./examples ./tutorial -type f -name '*.bat' -exec dos2unix {} +
 	dot_clean -mv ./
 	cd ../;tar --exclude='./mcphas/bin/zulu*' \
 		--exclude=mcphas/bin/Perl* \

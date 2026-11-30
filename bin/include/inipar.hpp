@@ -148,7 +148,7 @@ void print_with_prefix(FILE * fout, inipar p);
 bool checkpr(FILE* fout,const char * var,int & val,int & masterval);
 bool checkpr(FILE* fout,const char * var,double val,double masterval);
 
-// estimeate time until finishing of mcphas
+// estimeate time until finishing of mcphas from current x,y (axis of phase diagram)
    void time_estimate_until_end(double x, double y);
 
 

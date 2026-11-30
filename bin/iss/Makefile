@@ -81,8 +81,7 @@ endif
 
 # Convert dots to underscores for the installer filename:
 #   6.1 -> McPhaseSetup6_1.exe
-VERSION_TAG := $(subst .,_,$(VERSION))
-INSTALLER   := $(OUTPUT_DIR)/McPhaseSetup$(VERSION_TAG).exe
+INSTALLER   := $(OUTPUT_DIR)/McPhaseSetup.exe
 
 # Native C++17 build flags and static MinGW runtime flags.
 NATIVE_FLAGS := -std=c++17 -O2 -Wall -Wextra

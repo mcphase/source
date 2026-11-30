@@ -255,7 +255,8 @@ int nof_args=argc-1-options;
 fin=NULL; 
 switch(nof_args){
 case 0: break;
-case 1: {ini.xv=0;ini.yv=0;fin=fopen_errchk (argv[argc-1],"rb");
+case 1: {ini.xv=0;ini.yv=0; // set xv xy zero to tell ini, that we are in read file mode
+         fin=fopen_errchk (argv[argc-1],"rb");
                               printf("reading HT points from %s\n",argv[argc-1]);
          break; }   //input from file
 case 2: ini.xmin=strtod (argv[options+1], NULL);ini.xmax=ini.xmin; // x y is given
@@ -299,6 +300,19 @@ switch(nof_args){
     // --> replaced  above by      -------------^
    // ini.calcTHfromnn(T,h,nn,inputpars.cs): set external field and Temperature given nn as input from file with meaning defined by out1-7 in mcphas.ini
    // returns true if successful  (NormH NormE x y are not used)
+   // do some time estimate until end
+   long current = ftell(fin);
+
+   if (current != -1L && fseek(fin, 0, SEEK_END) == 0) {
+    long end = ftell(fin);
+
+    if (end > 0 && fseek(fin, current, SEEK_SET) == 0) {
+        double frac = (double)(end-current) / (double)(current+1);
+        print_time_estimate_until_end(frac);
+                                                       }
+    }
+
+   
     break;
    }
    case 2: ini.calcTHfromxy(T,h,x,y,inputpars.cs);
