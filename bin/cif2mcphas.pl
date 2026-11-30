@@ -278,8 +278,25 @@ sub getneighbours {
 # ------------------------------------------------------------------------------------------------------------------------ #
 # Reads CIF and parses it to get the structure parameters and atomic coordinates.
 # ------------------------------------------------------------------------------------------------------------------------ #
+my %vars;
+
 while (<>) {
   $_ =~ s/^\s+|\s+$//g;     # safe chomp
+  if (/^\s*#!/) {
+    while (/\b([A-Za-z_]\w*)\s*=\s*([^\s]+)/g) {
+        my ($name, $expr) = ($1, $2);
+
+        # Replace variable names with their previously evaluated values.
+        $expr =~ s/\b([A-Za-z_]\w*)\b/
+            exists $vars{$1} ? $vars{$1} : die "Unknown variable: $1"
+        /ge;
+
+        my $value = eval $expr;
+        die "Invalid expression for $name: $@" if $@;
+
+        $vars{$name} = $value;
+    }
+}  # here possible extract variables
   if ($_ =~ /#/) { next; }  # Ignore comments (for ICSD Karlsruhe data)
   if ($_ =~ /^;/) { next; } # Ignore comments (generally)
   if ($_ =~ /_cell/) {
@@ -356,6 +373,11 @@ while (<>) {
                                                                  #print "substituting to $sub\n";
                                                                               }
                                       } 
+                                   # Substitute header variables, e.g. x -> 1.3, y -> 1.69
+                                   for my $name (keys %vars) {
+                                   my $quoted = quotemeta($name);
+                                    $sub =~ s/(?<![A-Za-z0-9_])$quoted(?![A-Za-z0-9_])/$vars{$name}/g;
+                                                             }
 					# if there are errors given 0.4564(12) remove (12) else evaluate expression
                                      if($sub=~/\d+\(\d+\)/){$sub=sprintf "%.5f",$sub; }else{$sub=eval($sub);}
                                                     }
