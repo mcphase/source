@@ -348,7 +348,6 @@ double physproperties::save ( const char * filemode, int & htfailed,inipar & ini
 
   printf("saving properties for ");ini.print_usrdefcols(stdout,x,y,T,Hint,inputpars.cs.abc,M,P,true);
   if(ortho==0){printf(" Hi=%g Hj=%g Hk=%g ",Hint(1),Hint(2),Hint(3));}
-  ini.time_estimate_until_end(x,y);
   printf("\n");
 char outfilename[MAXNOFCHARINLINE];
 

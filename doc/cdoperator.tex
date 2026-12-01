@@ -28,7 +28,7 @@ wavefunction $R(r)$ and we obtain the expression
  
   \begin{equation}\label{chargedensity2}
 	       \langle \hat\rho(\mbf r)\rangle=
-	       -|e|  |R(r)|^2 \sum_{l,m}Z_l^{m}(\Omega) \langle\sum_i Z_l^{m}(\Omega_i)\rangle
+	       -|e|  |R(r)|^2 \sum_{l,m}Z_{lm}(\Omega) \langle\sum_i Z_{lm}(\Omega_i)\rangle
    \end{equation} 
 
 If higher multiplets are neglected, 
@@ -36,7 +36,7 @@ the expectation values of tesseral harmonics at the right side of equation (\ref
 be rewritten using the operator equivalent method by Stevens\cite{hutchings64-227}:
 
   \begin{equation}\label{chargedensity_coefficients}
-	      \langle\sum_i Z_l^{m}(\Omega_i)\rangle = |p_{lm}| \theta_{l} \langle O_l^m(\mbf J)\rangle_T 
+	      \langle\sum_i Z_{lm}(\Omega_i)\rangle = |p_{lm}| \theta_{l} \langle O_l^m(\mbf J)\rangle_T 
 	      \end{equation} 
 
 For the notation see \cite{hutchings64-227}:
@@ -54,4 +54,63 @@ This results in the following expression for the chargedensity:
 	         |p_{lm}| \theta_{l} \langle O_l^m(\mbf J)\rangle_T Z_{lm}(\Omega)
 	      \end{equation} 
 
-  
+  \newpage
+\section{Direct Electrostatic Multipolar Interactions of 4f-Electrons}
+
+The electrostatic energy $W$ of two  non spherical 4f-charge densities $\rho_i$ and $\rho_j$
+can be expanded in  multipoles. For SI units a factor of $(4\pi\epsilon_0)^{-1}$ 
+has to be added:
+
+\begin{equation}\label{eeMP}
+W_{ij}=\int \frac{\rho_i(\mbf r)\rho_j(\mbf r')}{|\mbf R_{ij} + \mbf r' - \mbf r|}d^3r d^3r'
+\end{equation}
+
+We assume that the two 4f-charge densities are of the same type of rare earth ion and
+can be expanded as shown in appendix~\ref{chargedensityoperator} as
+$\rho_i(\mbf r)=R_{4f}(r)|^2 \sum_{l=0,2,4,6}\sum_{m=-l,...,l} q_l^m(i)  Z_{lm}(\Omega)$
+with $q_l^m(i)=-|e||p_{lm}| \theta_{l}  O_l^m(\mbf J_i)$
+and obtain
+
+\begin{equation}\label{eeMP1}
+W_{ij}=\sum_{l=0,2,4,6}\sum_{m=-l,...,l} \sum_{l'=0,2,4,6}\sum_{m'=-l,...,l} q_l^m(i)q_{l'}^{m'}(j)
+\int \frac{R_{4f}(r)|^2 Z_{lm}(\Omega) R_{4f}(r')|^2 Z_{l'm'}(\Omega')}{|\mbf R_{ij} + \mbf r' - \mbf r|}d^3r d^3r'
+\end{equation}
+
+This can be rewritten as
+
+\begin{equation}\label{eeMP2}
+W_{ij}=\sum_{l=0,2,4,6}\sum_{m=-l,...,l} \sum_{l'=0,2,4,6}\sum_{m'=-l,...,l}
+\mathcal Q_{ll'}^{mm'}(ij) O_l^m(\mbf J_i) O_{l'}^{m'}(\mbf J_j)
+\end{equation}
+
+and the problem is the evaluation of:
+
+\begin{equation}\label{eeQ}
+\mathcal Q_{ll'}^{mm'}(ij)=
+e^2|p_{lm}p_{l'm'}|\theta_{l} \theta_{l'}
+\int \frac{R_{4f}(r)|^2 Z_{lm}(\Omega) R_{4f}(r')|^2 Z_{l'm'}(\Omega')}{|\mbf R_{ij} + \mbf r' - \mbf r|}d^3r d^3r'
+\end{equation}
+
+Making use of the addition theorem of tesseral harmonics (\ref{addteoremZlm})  we obtain
+
+
+\begin{equation}\label{eeQ1}
+\mathcal Q_{ll'}^{mm'}(ij)=
+e^2|p_{lm}p_{l'm'}|\theta_{l} \theta_{l'}\int
+\sum_{l''=0}^{\infty}\frac{4\pi}{2l''+1}\frac{r^{l''}}{(|\mbf R_{ij}+\mbf r'|)^{l''+1}}\sum_{m''=-l'',...,l''}Z_{l''m''}(\Omega)Z_{l''m''}(\Omega_{\mbf R_{ij}+\mbf r'})
+R_{4f}(r)|^2 Z_{lm}(\Omega) R_{4f}(r')|^2 Z_{l'm'}(\Omega')d^3r d^3r'
+\end{equation}
+
+and using the 
+orthogonality (\ref{orthogonalityZlm})
+
+\begin{equation}\label{eeQ2}
+\mathcal Q_{ll'}^{mm'}(ij)=
+e^2|p_{lm}p_{l'm'}|\theta_{l} \theta_{l'}
+\langle r^l \rangle
+\int
+\frac{4\pi}{2l+1}\frac{1}{(|\mbf R_{ij}+\mbf r'|)^{l+1}}Z_{lm}(\Omega_{\mbf R_{ij}+\mbf r'})
+|R_{4f}(r')|^2 Z_{l'm'}(\Omega') d^3r'
+\end{equation}
+
+

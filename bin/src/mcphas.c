@@ -272,6 +272,8 @@ default: fprintf(stderr,"error: mcphasit - wrong number of parameters after opti
         return 1;
 }
 
+print_time_estimate_until_end(-1.0); // reset timer
+
 // loop different H /T points in phase diagram
 for (x=ini.xmin;x<=ini.xmax;x+=ini.xstep)
  { //begin initialize display file
@@ -300,6 +302,8 @@ switch(nof_args){
     // --> replaced  above by      -------------^
    // ini.calcTHfromnn(T,h,nn,inputpars.cs): set external field and Temperature given nn as input from file with meaning defined by out1-7 in mcphas.ini
    // returns true if successful  (NormH NormE x y are not used)
+
+
    // do some time estimate until end
    long current = ftell(fin);
 
@@ -330,6 +334,7 @@ switch(nof_args){
     if (x<ini.xmin) x=ini.xmin;
     if (y<ini.ymin) y=ini.ymin;    
     ini.calcTHfromxy(T,h,x,y,inputpars.cs);
+    ini.time_estimate_until_end(x,y);
   break;} 
   }        
 
