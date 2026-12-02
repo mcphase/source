@@ -114,3 +114,129 @@ e^2|p_{lm}p_{l'm'}|\theta_{l} \theta_{l'}
 \end{equation}
 
 
+
+Let
+
+\begin{equation}
+f_{lm}(\mathbf x)=\frac{Z_{lm}(\widehat{\mathbf x})}{|\mathbf x|^{l+1}},
+\qquad \mathbf R=\mathbf R_{ij}.
+\end{equation}
+
+For $r'\ll R$, Taylor-expand about $\mathbf R$:
+
+\begin{equation}
+f_{lm}(\mathbf R+\mathbf r')
+=f_{lm}(\mathbf R)
++r'_{\alpha}\,\partial_{\alpha} f_{lm}(\mathbf R)
++\frac12r'_{\alpha}r'_{\beta}\,\partial_{\alpha}\partial_{\beta} f_{lm}(\mathbf R)
++\cdots ,
+\end{equation}
+
+with repeated Cartesian indices summed. Substituting into your expression gives
+
+\begin{eqnarray}
+\mathcal Q_{ll'}^{mm'}(ij)
+={}&C_{ll'}^{mm'}\Bigg[
+\langle r^0 \rangle\!\int Z_{l'm'}\,d\Omega'\,f_{lm}(\mathbf R)\\
+&+\langle r^1 \rangle\!\int Z_{l'm'}n'_{\alpha}\,d\Omega'\,\partial_{\alpha} f_{lm}(\mathbf R)\\
+&+\frac{\langle r^2 \rangle}{2}\!\int Z_{l'm'}n'_{\alpha}n'_{\beta}\,d\Omega'\,
+\partial_{\alpha}\partial_{\beta} f_{lm}(\mathbf R)+\cdots\Bigg],
+\end{eqnarray}
+
+where $n'_{\alpha}=r'_{\alpha}/r'$,
+
+\begin{equation}
+\langle r^l \rangle=\int_0^\infty r'^{\,l+2}|R_{4f}(r')|^2\,dr',
+\qquad
+C_{ll'}^{mm'}=
+e^2|p_{lm}p_{l'm'}|\theta_l\theta_{l'}\,
+\frac{4\pi}{2l+1}\langle r^l\rangle .
+\end{equation}
+
+Since your density expansion contains only even $l'$, 
+its dipole angular moment vanishes, so the $\langle r^1 \rangle$ term is zero.
+ The first correction after the constant term is therefore the quadratic term:
+
+\begin{equation}
+\Delta\mathcal Q^{(2)}
+=C_{ll'}^{mm'}\frac{\langle r^2 \rangle}{2}
+\int Z_{l'm'}(\Omega')\,n'_{\alpha}n'_{\beta}\,d\Omega'\,
+\partial_{\alpha}\partial_{\beta} f_{lm}(\mathbf R)
+\end{equation}
+
+For $l'=0$, this quadratic term also vanishes: $f_{lm}$ is harmonic away 
+from the origin, so $\partial_{\alpha}\partial_{\alpha} f_{lm}=0$. For $l'=2$, 
+the angular integral is generally nonzero, making this the 
+leading contribution from that quadrupolar density. Higher 
+terms follow from the Taylor series; for a given $l'$, 
+angular integration selects terms whose angular dependence 
+contains degree $l'$.
+
+
+\begin{eqnarray}\label{eeQ3}
+\Delta\mathcal Q_{ll'}^{mm'}(ij)
+={}&
+e^2|p_{lm}p_{l'm'}|\theta_l\theta_{l'}
+\frac{4\pi}{2l+1}\,\langle r^l\rangle\,
+\frac12\left(\int_0^\infty r'^4|R_{4f}(r')|^2\,dr'\right)\\
+&\times
+\int Z_{l'm'}(\Omega')\,
+\frac{r'_{\alpha} r'_{\beta}}{r'^2}\,
+\left.
+\frac{\partial^2}{\partial x_{\alpha}\,\partial x_{\beta}}
+\left[
+\frac{Z_{lm}(\widehat{\mathbf x})}{|\mathbf x|^{l+1}}
+\right]\right|_{\mathbf x=\mathbf R_{ij}}
+\,d\Omega'.
+\end{eqnarray}
+
+Here $a,b$ are summed over $x,y,z$, and $r'_{\alpha}/r'$ are the
+ Cartesian components of the unit vector $\widehat{\mathbf r'}$. 
+
+
+We now look closer at the $l=2$ term, the quadrupolar interactions: 
+use Cartesian indices $\alpha,\beta,\gamma,\delta$ and  define
+
+\begin{equation}\label{defT}
+|\mathbf x|^2 Z_{2m}(\widehat{\mathbf x})
+=x_{\alpha}T^{(m)}_{\alpha\beta}x_{\beta},
+\end{equation}
+
+where $\m T^{(m)}$ is symmetric and traceless. 
+Let $\mathbf R=\mathbf R_{ij}$, $R=|\mathbf R|$, and $\mathbf n=\mathbf R/R$. 
+Then the angular integral is
+
+\begin{equation}\label{defT}
+\frac{4\pi}{15R^5}
+\left[
+2T^{(m')}_{\alpha\beta}T^{(m)}_{\alpha\beta}
+-20T^{(m')}_{\alpha\beta}T^{(m)}_{\alpha\gamma}n_{\beta}n_{\gamma}
++35\bigl(n_{\alpha}T^{(m')}_{\alpha\beta}n_{\beta}\bigr)
+  \bigl(n_{\gamma}T^{(m)}_{\gamma\delta}n_{\delta}\bigr)
+\right].
+\end{equation}
+
+Including the Taylor factor $1/2$,
+ the radial moment $\langle r^2\rangle$, and the $4\pi/(2l+1)=4\pi/5$
+ factor for $l=2$, the quadratic correction is therefore
+
+\begin{eqnarray}\label{eeQ3}
+\Delta\mathcal Q_{22}^{mm'}(ij)
+={}&e^2|p_{2m}p_{2m'}|\theta_2^2\,
+\frac{8\pi^2}{75}\,
+\frac{\langle r^2\rangle^2}{R_{ij}^{5}}\\
+&\times\left[
+2T^{(m')}_{\alpha\beta}T^{(m)}_{\alpha\beta}
+-20T^{(m')}_{\alpha\beta}T^{(m)}_{\alpha\gamma}n_{\beta}n_{\gamma}
++35\bigl(n_{\alpha}T^{(m')}_{\alpha\beta}n_{\beta}\bigr)
+       \bigl(n_{\gamma}T^{(m)}_{\gamma\delta}n_{\delta}\bigr)
+\right]
+\end{eqnarray}
+
+where $\mathbf n=\mathbf R_{ij}/R_{ij}$,
+ and $a,b,c,d$ are summed Cartesian-coordinate indices. 
+The prefactor is $e^2/(4\pi\epsilon_0)$ instead of $e^2$ in SI units.
+
+To compute this electrostatic quadrupolar interaction between rare earth use 
+{\prg makenn} with option -q.
+

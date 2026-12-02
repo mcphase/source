@@ -5,6 +5,8 @@ use PDL;
 use File::Copy;
 use Getopt::Long;
 
+use POSIX qw(sqrt);
+
 # Loads the tables of symmetry equivalent positions, and atomic/ionic information
 push @INC, $ENV{'MCPHASE_DIR'}.'/bin/';
 require 'elements.pl';
@@ -13,7 +15,8 @@ print "#********************************************************\n";
 print "# makenn 230406 - create table with neighbours and interactions\n";
 print "# Reference: M. Rotter et al. PRB 68 (2003) 144418\n";
 print "#********************************************************\n";
-$PI=3.14159265358979323846;
+# $PI=3.14159265358979323846;
+ $PI = 4 * atan2(1, 1); 
  $bvkA=25;
  $bvkalpha=1/9; # changed in mcphase 6.0 - because 3*3=9 ... i.e. easier to publish than sqrt(10) ...
  $a0 = 5.29177210903e-11;#(m)
@@ -66,6 +69,7 @@ die "exiting" unless GetOptions("rkky3d=s{4}"=>\@rkky3d,
 	   "npc"=>\$npc,
            "nm"=>\$nm,
            "r"=>\$cfphr,
+           "q"=>\$quadrupolar,
            "rfunc"=>\$rfunc,
            "djdeps1"=>\$djdeps1,
            "djdeps2"=>\$djdeps2,
@@ -301,6 +305,7 @@ elsif(defined $e||defined $f||defined $dm||defined $jp)
               close Fin;
        	     }
   }
+ elsif (defined $quadrupolar){$quadrupolar=1;}
  else {$classdip=1;} # without options calculate classical dipole interactions
  
 if($d) # for option -d
@@ -530,6 +535,10 @@ print_time_estimate_until_end(0.0);
              }
      my $gJ=$gJ[$nnn];
      my $sipffilename=$sipf_file[$nnn];
+ if($quadrupolar==1){
+   unless(defined $ALPHA){($ALPHA)=extractfromfile("ALPHA",$sipffilename);}
+   unless(defined $R2){($R2)=extractfromfile("R2",$sipffilename);}
+                    }
      my ($rn)=new PDL ();
      my ($an)=new PDL ();
 
@@ -633,19 +642,19 @@ if ($rfunc&&$rfuncdone!=1&&$rfuncheader)
  print ff "#".$rfuncheader;
  if($rkky<4) {print ff "#r[A] ";} else {print ff "#rx[A] ry[A] rz[A] ";}
  print ff "J(meV) interaction-present\n";
-if($rkky<4) {
+if($rkky<4) {my $Gdum== zeroes (7,4);
  for($myr=0.1;$myr<$rmax;$myr+=0.1){
- my ($interaction) = getinteraction($Gmix,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$myr,0,0,$myr);
- my ($Gmix,$jaa,$jab,$jac,$jba,$jbb,$jbc,$jca,$jcb,$jcc) = @{$interaction};
+ my ($interaction) = getinteraction($Gdum,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$myr,0,0,$myr);
+ my ($Gdum,$jaa,$jab,$jac,$jba,$jbb,$jbc,$jca,$jcb,$jcc) = @{$interaction};
  print ff $myr." ".$jaa."  0.1\n";
             }
            }
- else      {
+ else      {my $Gdum== zeroes (7,4);
  for($myrx=0.1;$myrx<$rmax;$myrx+=0.1){
  for($myry=0.1;$myry<$rmax;$myry+=0.1){
  for($myrz=0.1;$myrz<$rmax;$myrz+=0.1){$myr=sqrt($myrx*$myrx+$myry*$myry+$myrz*$myrz);
- my ($interaction) = getinteraction($Gmix,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$myr,$myrx,$myry,$myrz);
- my ($Gmix,$jaa,$jab,$jac,$jba,$jbb,$jbc,$jca,$jcb,$jcc) = @{$interaction};
+ my ($interaction) = getinteraction($Gdum,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$myr,$myrx,$myry,$myrz);
+ my ($Gdum,$jaa,$jab,$jac,$jba,$jbb,$jbc,$jca,$jcb,$jcc) = @{$interaction};
  print ff $myrx." ".$myry." ".$myrz." ".$jaa."  0.1\n";
             }}}
 
@@ -654,16 +663,16 @@ $rfuncdone=1;
 }
 # calculate the interaction
     my ($interaction) = getinteraction($Gmix,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$r,$rvec->at(0),$rvec->at(1),$rvec->at(2));
-    my ($Gmix,$jaa,$jab,$jac,$jba,$jbb,$jbc,$jca,$jcb,$jcc) = @{$interaction};
+    ($Gmix,$jaa,$jab,$jac,$jba,$jbb,$jbc,$jca,$jcb,$jcc) = @{$interaction};
 if ($rfunc&&$rfuncheader){if($rkky<4){print ff $r." ".$jaa." 1\n";}else{print ff $rvec->at(0)." ".$rvec->at(1)." ".$rvec->at(2)." ".$jaa." 1\n";}}
 
-    if($djdx||$djdy||$djdz){my $dx=0; my $dy=0; my $dz=0;
+    if($djdx||$djdy||$djdz){my $dx=0; my $dy=0; my $dz=0;my $Gdum== zeroes (7,4);
               if($djdx){$dx=$delta;}
               if($djdy){$dy=$delta;}
               if($djdz){$dz=$delta;}
               my $rr=sqrt(($rvec->at(0)+$dx)*($rvec->at(0)+$dx)+($rvec->at(1)+$dy)*($rvec->at(1)+$dy)+($rvec->at(2)+$dz)*($rvec->at(2)+$dz));
-              my ($intd) = getinteraction($Gmix,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$rr,$rvec->at(0)+$dx,$rvec->at(1)+$dy,$rvec->at(2)+$dz);
-              my ($Gmix,$djaa,$djab,$djac,$djba,$djbb,$djbc,$djca,$djcb,$djcc) = @{$intd};
+              my ($intd) = getinteraction($Gdum,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$rr,$rvec->at(0)+$dx,$rvec->at(1)+$dy,$rvec->at(2)+$dz);
+              my ($Gdum,$djaa,$djab,$djac,$djba,$djbb,$djbc,$djca,$djcb,$djcc) = @{$intd};
                $jaa=($djaa-$jaa)/$delta;
                $jab=($djab-$jab)/$delta;
                $jac=($djac-$jac)/$delta;
@@ -1433,6 +1442,7 @@ sub getlattice {
      if ($gamma<=0) { die "ERROR makenn: reading unit cell angle gamma=$gamma <=0\n";}
 
      if($nofcomponents==0) {$nofcomponents=3;}
+     if($quadrupolar==1){$nofcomponents=8;}
      return ([$a,$b,$c,$alpha,$beta,$gamma,$nofatoms,$nofcomponents],pdl [[$r1x,$r1y,$r1z],[$r2x,$r2y,$r2z],[$r3x,$r3y,$r3z]]);
 
     } else {
@@ -1568,7 +1578,35 @@ print $l1 "#--------------------------------------------------------------------
   print $l1 sprintf("%8s   %+10.6f %+10.6f %+10.6f     ",$charge[$ddd],$in->index($n)->at($n1),$jn->index($n)->at($n1),$kn->index($n)->at($n1));
   print $l1 sprintf("%+10.6f %+10.6f %+10.6f ",$xn->index($n)->at($n1),$yn->index($n)->at($n1),$zn->index($n)->at($n1));
   print $l1 sprintf("%+10.6f     %s\n",$rn->index($n)->at($n1),$ddd);
+ if($quadrupolar==1){
+  # here calculate and push the quadrupolar interaction
+   my $Q = compute_Q22($R2, $ALPHA, [$in->index($n)->at($n1),$jn->index($n)->at($n1),$kn->index($n)->at($n1)]);
+   my @M = map { [(0) x 8] } 1..8;
 
+# Insert the 5x5 Q matrix into rows/columns 4–8.
+for my $a (0..4) {
+    for my $b (0..4) {
+        $M[$a + 3][$b + 3] = $Q->[$a][$b];
+    }
+}
+
+my @values;
+
+# Diagonal: 11 22 33 44 55 66 77 88
+push @values, map { $M[$_][$_] } 0..7;
+
+# Off-diagonal pairs: 12 21 13 31 ... 78 87
+for my $i (0..7) {
+    for my $j ($i + 1 .. 7) {
+        push @values, $M[$i][$j], $M[$j][$i];
+    }
+}
+
+push @atoms, join ' ', @values;
+
+  }
+ else
+ {
   if (($classdip==1)||$bvk==1||($readtable>0&&$DM>0)||($readtable>0&&$Jp>0)) # here anisotropic interaction comes in
    {      push @atoms, sprintf("%+10.9e %+10.9e %+10.9e ",$Jaa->index($n)->at($n1),$Jbb->index($n)->at($n1),$Jcc->index($n)->at($n1));
           for($i=4;$i<=$nofcomponents;++$i){push @atoms, "0 ";} # add other components
@@ -1584,7 +1622,7 @@ print $l1 "#--------------------------------------------------------------------
     for($i=4;$i<=$nofcomponents;++$i){push @atoms, "0 ";} # add other components
     
    }
-
+ }
  if ($calcdist==1) {push @atoms, sprintf("%+10.9e a%s",$rn->index($n)->at($n1),$ddd);}
 
   push @atoms, "\n";
@@ -1818,6 +1856,10 @@ print STDOUT << "EOF";
               curve: J(R)= A [-(RD)^2+(RD)^4].exp[-alpha.(RD)^2]
               with RD=sqrt(Rx^2/Dx^2+Ry^2/Dy^2+Rz^2/Dz^2)
               the exponential alpha is conveniently put to  about 1
+ option -q    calculate electrostratic quadrupolar interaction between a rare earth ions
+              of the same type (no other atoms allowed in this case). 
+              The Stevens factor ALPHA and the radial matrix element R2
+              must be defined in the sipf file.
  option -bvk filename
               for phonons: take Born van Karman model with longitudinal and
               transversal spring constants from file - file format, columns:
@@ -2021,4 +2063,118 @@ sub print_time_estimate_until_end #input :ratio = nofpointstodo / nofpointsdone
      }}}
     $last_call_time=time();print STDERR "\n";
    }
+}
+
+
+
+# Returns a 5x5 array of Q_22^{m m'} in meV.
+#
+# Inputs:
+#   <r^2> in a0^2
+#   theta_2
+#   Rij = [Rx, Ry, Rz] in Angstrom
+#   p_abs = [|p_{2,-2}|, |p_{2,-1}|, |p_{2,0}|, |p_{2,1}|, |p_{2,2}|]
+#
+# Matrix row/column order: m = (-2, -1, 0, 1, 2)
+sub compute_Q22 {
+    my ($r2, $theta2, $Rij) = @_;
+my $bohr_A = 0.529177210903;       # Bohr radius in Angstrom
+my $r2_A2  = $r2 * $bohr_A**2;     # input r2 is in a0^2
+
+my @p_abs = (
+    0.25 * sqrt(15 / $PI),  # m = -2, Z^s_22
+    0.50 * sqrt(15 / $PI),  # m = -1, Z^s_21
+    0.25 * sqrt(5  / $PI),  # m =  0, Z_20
+    0.50 * sqrt(15 / $PI),  # m = +1, Z^c_21
+    0.25 * sqrt(15 / $PI),  # m = +2, Z^c_22
+);
+
+    die "Rij must have three components\n"
+        unless ref($Rij) eq 'ARRAY' && @$Rij == 3;
+   
+    my ($Rx, $Ry, $Rz) = @$Rij;
+    my $R = sqrt($Rx*$Rx + $Ry*$Ry + $Rz*$Rz);
+    die "Rij must be nonzero\n" if $R == 0;
+
+    my @n = ($Rx/$R, $Ry/$R, $Rz/$R);
+
+    # Coulomb constant e^2/(4*pi*epsilon_0) in meV*Angstrom.
+    my $coulomb_meV_A = 14399.6454784255;
+
+    # Cartesian tensors T^(m), defined by
+    # |x|^2 Z_{2m}(xhat) = x_a T^(m)_{ab} x_b.
+    # Cartesian coordinate order is x,y,z.
+    my $c20 = 0.25 * sqrt(5 / $PI);
+    my $c21 = 0.5  * sqrt(15 / $PI);
+    my $c22 = 0.25 * sqrt(15 / $PI);
+
+    my @T = map { [ map { [(0, 0, 0)] } 1..3 ] } 1..5;
+
+    # m = -2: Z^s_22 = 2*c22*x*y
+    $T[0][0][1] = $T[0][1][0] = $c22;
+
+    # m = -1: Z^s_21 = c21*y*z
+    $T[1][1][2] = $T[1][2][1] = $c21 / 2;
+
+    # m = 0: Z_20 = c20*(3*z^2 - r^2)
+    $T[2][0][0] = -$c20;
+    $T[2][1][1] = -$c20;
+    $T[2][2][2] =  2*$c20;
+
+    # m = +1: Z^c_21 = c21*x*z
+    $T[3][0][2] = $T[3][2][0] = $c21 / 2;
+
+    # m = +2: Z^c_22 = c22*(x^2 - y^2)
+    $T[4][0][0] =  $c22;
+    $T[4][1][1] = -$c22;
+
+    my $prefactor =
+        $coulomb_meV_A
+        * abs($theta2)**2
+        * ($r2_A2**2)
+        / ($R**5)
+        * (8 * $PI**2 / 75);
+
+    my @Q;
+    for my $mi (0..4) {
+        for my $mpi (0..4) {
+            my $contract = 0;
+
+            for my $a (0..2) {
+                for my $b (0..2) {
+                    for my $c (0..2) {
+                        my $Ta_prime = $T[$mpi][$a][$b];
+                        next if $Ta_prime == 0;
+
+                        # First term: 2 T^(m')_ab T^(m)_ab
+                        $contract += 2 * $Ta_prime * $T[$mi][$a][$b];
+
+                        # Second term: -20 T^(m')_ab T^(m)_ac n_b n_c
+                        $contract -= 20 * $Ta_prime
+                            * $T[$mi][$a][$c] * $n[$b] * $n[$c];
+
+                        # Third term is accumulated separately below.
+                    }
+                }
+            }
+
+            my $vprime = 0;
+            my $v = 0;
+            for my $a (0..2) {
+                for my $b (0..2) {
+                    $vprime += $n[$a] * $T[$mpi][$a][$b] * $n[$b];
+                    $v      += $n[$a] * $T[$mi][$a][$b]  * $n[$b];
+                }
+            }
+            $contract += 35 * $vprime * $v;
+
+           
+
+             $Q[$mi][$mpi] =
+                $prefactor * abs($p_abs[$mi] * $p_abs[$mpi]) * $contract;
+
+        }
+    }
+
+    return \@Q;
 }
