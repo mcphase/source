@@ -631,6 +631,229 @@ nextchk: ;
 return 0; //not equal
 }
 
+#include <cmath>
+#include <limits>
+
+Vector spincf::normalizedCollinearityIndex()
+{
+    Matrix A(1, 3, 1, 3);
+    A = 0.0;
+
+    Vector total(1, 3);
+    total = 0.0;
+
+    int count = 0;
+
+    for (int i = 1; i <= nofa; ++i) {
+        for (int j = 1; j <= nofb; ++j) {
+            for (int k = 1; k <= nofc; ++k) {
+                const Vector& stored = mom[in(i, j, k)];
+
+                for (int atom = 1; atom <= nofatoms; ++atom) {
+                    const int offset = 3 * (atom - 1);
+
+                    double v[3] = {
+                        stored(offset + 1),
+                        stored(offset + 2),
+                        stored(offset + 3)
+                    };
+
+                    const double norm2 =
+                        v[0]*v[0] + v[1]*v[1] + v[2]*v[2];
+
+                    if (norm2 == 0.0)
+                        continue;
+
+                    const double norm = std::sqrt(norm2);
+
+                    // Keep the signed total moment to choose the axis sign.
+                    for (int a = 0; a < 3; ++a) {
+                        total(a + 1) += v[a];
+                        v[a] /= norm;
+                    }
+
+                    // A = sum of unit-moment outer products.
+                    for (int a = 0; a < 3; ++a)
+                        for (int b = 0; b < 3; ++b)
+                            A(a + 1, b + 1) += v[a] * v[b];
+
+                    ++count;
+                }
+            }
+        }
+    }
+
+    Vector result(1, 3);
+    result = 0.0;
+
+    if (count == 0)
+        return result;  // No nonzero moments: return the zero vector.
+
+    Matrix eigenvectors = A;
+    Vector eigenvalues(1, 3);
+    EigenSystemSymmetric(eigenvectors, eigenvalues);
+
+    // Find the largest eigenvalue and its eigenvector.
+    int largest = 1;
+    for (int a = 2; a <= 3; ++a) {
+        if (eigenvalues(a) > eigenvalues(largest))
+            largest = a;
+    }
+
+    // This assumes EigenSystemSymmetric stores eigenvectors as columns.
+    double axis[3] = {
+        eigenvectors(1, largest),
+        eigenvectors(2, largest),
+        eigenvectors(3, largest)
+    };
+
+    const double axisNorm =
+        std::sqrt(axis[0]*axis[0] + axis[1]*axis[1] + axis[2]*axis[2]);
+
+    if (axisNorm == 0.0)
+        return result;
+
+    for (int a = 0; a < 3; ++a)
+        axis[a] /= axisNorm;
+
+    // Choose the sign to point along the total moment where possible.
+    double dot = axis[0]*total(1) + axis[1]*total(2) + axis[2]*total(3);
+
+    if (dot < 0.0) {
+        for (int a = 0; a < 3; ++a)
+            axis[a] = -axis[a];
+    } else if (dot == 0.0) {
+        // If the net moment cannot choose the sign, make the first
+        // nonzero axis component positive for a deterministic result.
+        for (int a = 0; a < 3; ++a) {
+            if (axis[a] != 0.0) {
+                if (axis[a] < 0.0) {
+                    for (int b = 0; b < 3; ++b)
+                        axis[b] = -axis[b];
+                }
+                break;
+            }
+        }
+    }
+
+    const double lambdaMax = eigenvalues(largest);
+    double collinearity =
+        (3.0 * lambdaMax / static_cast<double>(count) - 1.0) / 2.0;
+
+    // Guard against tiny floating-point excursions outside [0,1].
+    if (collinearity < 0.0) collinearity = 0.0;
+    if (collinearity > 1.0) collinearity = 1.0;
+
+    for (int a = 0; a < 3; ++a)
+        result(a + 1) = collinearity * axis[a];
+
+    return result;
+}
+
+double spincf::squareUp()
+{
+    double sumAmplitude = 0.0;
+    double sumAmplitudeSquared = 0.0;
+    int count = 0;
+
+    for (int i = 1; i <= nofa; ++i) {
+        for (int j = 1; j <= nofb; ++j) {
+            for (int k = 1; k <= nofc; ++k) {
+                const Vector& stored = mom[in(i, j, k)];
+
+                for (int atom = 1; atom <= nofatoms; ++atom) {
+                    const int offset = 3 * (atom - 1);
+
+                    const double x = stored(offset + 1);
+                    const double y = stored(offset + 2);
+                    const double z = stored(offset + 3);
+
+                    const double amplitude =
+                        std::sqrt(x*x + y*y + z*z);
+
+if (amplitude == 0.0)
+    continue;  // Exclude nonmagnetic atom.
+
+sumAmplitude += amplitude;
+sumAmplitudeSquared += amplitude * amplitude;
+                    ++count;
+                }
+            }
+        }
+    }
+
+    if (count <= 1 || sumAmplitudeSquared == 0.0)
+        return std::numeric_limits<double>::quiet_NaN();
+
+    const double participationRatio =
+        (sumAmplitude * sumAmplitude) / sumAmplitudeSquared;
+
+    double result =
+        (participationRatio - 1.0) / static_cast<double>(count - 1);
+
+    // Clamp small roundoff excursions to [0,1].
+    if (result < 0.0) result = 0.0;
+    if (result > 1.0) result = 1.0;
+
+    return result;
+}
+
+
+double spincf::spinChiralityMagnitude()
+{
+    std::vector<std::array<double, 3>> spins;
+
+    for (int i = 1; i <= nofa; ++i) {
+        for (int j = 1; j <= nofb; ++j) {
+            for (int k = 1; k <= nofc; ++k) {
+                const Vector& stored = mom[in(i, j, k)];
+
+                for (int atom = 1; atom <= nofatoms; ++atom) {
+                    const int offset = 3 * (atom - 1);
+
+                    double x = stored(offset + 1);
+                    double y = stored(offset + 2);
+                    double z = stored(offset + 3);
+
+                    const double norm = std::sqrt(x*x + y*y + z*z);
+                    if (norm == 0.0)
+                        continue;  // Exclude nonmagnetic atoms.
+
+                    spins.push_back({x / norm, y / norm, z / norm});
+                }
+            }
+        }
+    }
+
+    const std::size_t n = spins.size();
+    if (n < 3)
+        return 0.0;
+
+    double sum = 0.0;
+    std::size_t triples = 0;
+
+    for (std::size_t a = 0; a < n; ++a) {
+        for (std::size_t b = a + 1; b < n; ++b) {
+            for (std::size_t c = b + 1; c < n; ++c) {
+                const auto& u = spins[a];
+                const auto& v = spins[b];
+                const auto& w = spins[c];
+
+                // u dot (v cross w)
+                const double scalarChirality =
+                    u[0] * (v[1]*w[2] - v[2]*w[1]) +
+                    u[1] * (v[2]*w[0] - v[0]*w[2]) +
+                    u[2] * (v[0]*w[1] - v[1]*w[0]);
+
+                sum += std::abs(scalarChirality);
+                ++triples;
+            }
+        }
+    }
+
+    return triples ? sum / static_cast<double>(triples) : 0.0;
+}
+
 //constructors
 //from n1xn2xn3 unit cells with na number in the cryst. basis and nc number of components of the spin of each atom
 spincf::spincf (int  n1,int  n2,int  n3,int na,int  nc)

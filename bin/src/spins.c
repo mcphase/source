@@ -666,6 +666,33 @@ if(LI.phonon==1)  // if module allows to calculate position  - use this for grap
 } // for ii
 } // for ijk
 
+// Topological information about spin structure
+// 1. Collinarity Index
+Vector axisAndIndex = spinconf.normalizedCollinearityIndex();
+double collinearity = Norm(axisAndIndex);
+
+if (collinearity > 0.0) {
+    std::printf("#! Collinearity=%.3f\n", collinearity);
+    std::printf("#! Coll_Axis_i=%.3f Coll_Axis_j=%.3f Coll_Axis_k=%.3f\n",
+                axisAndIndex(1) / collinearity,
+                axisAndIndex(2) / collinearity,
+                axisAndIndex(3) / collinearity);
+} else {
+    std::printf("#! Collinearity=%.3f\n", collinearity);
+    std::printf("#! Coll_Axis_i=undefined Coll_Axis_j=undefined Coll_Axis_k=undefined\n");
+}
+
+const double squareUp = spinconf.squareUp();
+
+if (std::isfinite(squareUp))
+    std::printf("#! Square_Up=%.3f\n", squareUp);
+else
+    std::printf("#! Square_Up=undefined\n");
+
+std::printf("#! Spin_Chirality=%.3f\n",
+            spinconf.spinChiralityMagnitude());
+
+
 if(LI.longtable){if(check_for_best(LI.fin,LI.aa,*LI.savmf,x,y,LI.T,LI.Hext,LI.outstr,LI.out.data(),LI.inputpars->cs.abc,1))
               {fclose(LI.fin);return 0;}
                 printf("#  next HT\n");

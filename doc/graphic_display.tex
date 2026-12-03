@@ -542,6 +542,117 @@ The options are:
 \item[-s fps] for more than one .jvx file the speed of animation in frames per second
 \end{description}
 
+\subsection{Topological Properties of Spin Structures - program {\prg spins\index{spins}}}
+
+Program {\prg spins} can be used to extract topological information about a magnetic structure.
+
+\subsubsection{Collinearity}
+
+ For a set of nonzero magnetic moments $\mathbf m_i$, 
+a simple, rotation-invariant collinearity index is
+\begin{equation}
+C=\frac{\lambda_{\max}(A)}{\mathrm{tr}(A)},\qquad
+A=\sum_i \mathbf m_i\mathbf m_i^{\mathsf T},
+\end{equation}
+where 
+ $\lambda_{\max}(A)$ is the largest eigenvalue of the $3\times3$ matrix $A$.
+
+It ranges from $1/3$ to $1$: $C=1$ when all moments lie along one 
+common axis, including antiferromagnetic arrangements with opposite signs;
+ $C=1/3$ when the moment directions are distributed isotropically. 
+Intermediate values indicate partial collinearity. 
+This is based on moment axes, 
+so reversing a moment does not change 
+the score—appropriate for distinguishing collinear from noncollinear structures.
+
+For a normalized 0-to-1 scale,program spins outputs as {\prg Collinearity}
+
+\begin{equation}
+C_{\rm norm}=\frac{3C-1}{2}.
+\end{equation}
+
+Then 1 means perfectly collinear, and 0 means isotropically distributed axes. 
+If the system has zero total moment, the index is still well-defined as long 
+as the individual moments are not all zero; if every moment is zero, it is undefined.
+
+This is a useful proposed measure, not a uniquely established standard. 
+The distinction between collinear
+ and noncollinear structures is based on whether moments share a
+ common axis. 
+
+he eigenvector of $A=\sum_s \hat{\mathbf m}_s\hat{\mathbf m}_s^{\mathsf T}$
+ corresponding to its largest eigenvalue. It is the 
+best-fit spin axis: the unit vector $\hat{\mathbf n}$ maximizing
+\begin{equation}
+\sum_s(\hat{\mathbf m}_s\cdot\hat{\mathbf n})^2.
+\end{equation}
+
+For a perfectly collinear structure, it gives the collinear direction; 
+for a noncollinear structure, it gives the direction that captures 
+the greatest share of the moments’ squared projections.
+
+Because $A$ uses outer products, $\hat{\mathbf n}$ and $-\hat{\mathbf n}$ 
+are equivalent. If you want a signed direction, choose the sign 
+so that $\hat{\mathbf n}\cdot\sum_s\mathbf m_s\ge 0$. If the total 
+moment is zero, the sign is arbitrary; you can adopt a 
+fixed convention, such as requiring the first nonzero component to be positive.
+
+If the two largest eigenvalues are equal or nearly equal, there
+ is no unique best-fit axis (or it is numerically unstable). 
+The collinearity index indicates how strongly preferred the axis is.
+
+\subsubsection{Equal moment versus Amplitude modulated magnetic structures}
+
+A useful moment-amplitude uniformity index can be built from 
+the moment magnitudes $a_s=|\mathbf m_s|$, ignoring their directions:
+\begin{equation}
+U=\frac{\displaystyle\frac{\left(\sum_{s=1}^{N}a_s\right)^2}
+{\sum_{s=1}^{N}a_s^2}-1}{N-1},
+\qquad N>1,\quad \sum_s a_s^2>0.
+\end{equation}
+
+It ranges from 0 to 1:
+\begin{itemize}
+\item $U=1$ when all $N$ moments have equal, nonzero magnitude.
+\item $U=0$ when only one moment is nonzero and the rest are zero.
+\item Intermediate values indicate varying amplitudes.
+\end{itemize}
+
+This is the normalized participation ratio
+ of the moment magnitudes. It’s invariant
+ to an overall rescaling of all moments, so
+ it measures relative amplitude variation rather 
+than the absolute size of the moments. If all 
+moments are zero, the index is undefined; for a single spin, it’s also not informative.
+It is output by {\prg spins} as {Square\_Up}.
+
+
+\subsubsection{Chirality}
+
+A signed scalar spin chirality needs a specified set of oriented spin triplets
+—for example, the three sites around each consistently oriented 
+triangular plaquette. In the absence of that connectivity or orientation, 
+ a signed chirality would be arbitrary.
+
+A useful topology-independent alternative is a chirality magnitude
+ (more precisely, a noncoplanarity index):
+\begin{equation}
+\chi_{\rm abs}=
+\frac{6}{N(N-1)(N-2)}
+\sum_{a<b<c}
+\left|\hat{\mathbf m}_a\cdot
+(\hat{\mathbf m}_b\times\hat{\mathbf m}_c)\right|,
+\end{equation}
+using only nonzero moments. 
+It lies between 0 and 1: it is zero for coplanar
+ directions and reaches 1 for mutually orthogonal directions. 
+Because of the absolute value, it measures noncoplanarity 
+but does not distinguish left- from right-handed chirality.
+It is  output by {\prg spins} as {Chirality}
+
+This averages over all active-spin triples, 
+so it can be computationally expensive for large structures. 
+
 
 \subsection{Program {\prg hkl\index{hkl}}, {\prg hkl2d\index{hkl2d}} and {\prg mcdiff\index{mcdiff}} - graphical %%@
 display\index{display} of magnetic diffraction intensity}

@@ -158,6 +158,9 @@ private:
                       //returns position of atom l at lattice site (i j k) as
                       // vector components refering to primitive lattice vectors r1 r2 r3
 
+   Vector normalizedCollinearityIndex(); // collinearity index
+   double squareUp(); // index indicating how much the structure is squared up (equal moment)
+double spinChiralityMagnitude();
 
     int  load(FILE * fin_coq);	// load spincf from file returns 1 on success and 0 on failure
  // array of spins 
