@@ -15,17 +15,21 @@ void physpropclc(Vector & H,double T,spincf & sps,mfcf & mf,physproperties & phy
 
 
  if(ini.maxnofmfloops>0){ // only do something if in MF-mode
- // calculate nettomoment from spinstructure
+
+ // calculate nettomoment  and topological information from spinstructure
     Vector mom(1,3),d1(1,inputpars.cs.nofcomponents);physprops.m=0;
+    spincf spinconf(mf.na(),mf.nb(),mf.nc(),mf.nofatoms,3);
     for (l=1;l<=inputpars.cs.nofatoms;++l){
     // go through magnetic unit cell and sum up the contribution of every atom
     for(i=1;i<=sps.na();++i){for(j=1;j<=sps.nb();++j){for(k=1;k<=sps.nc();++k){
       for(m1=1;m1<=inputpars.cs.nofcomponents;++m1){d1[m1]=mf.mf(i,j,k)[inputpars.cs.nofcomponents*(l-1)+m1];}                  
      (*inputpars.jjj[l]).mcalc(mom,T, d1,H,(*inputpars.jjj[l]).Icalc_parstorage);
-     physprops.m+=mom;
+     physprops.m+=mom;for(int nt=1;nt<=3;++nt)spinconf.m(i,j,k)(nt+3*(l-1))=mom(nt);
     }}}}
     physprops.m/=(double)sps.n()*(double)sps.nofatoms;
- 
+    physprops.squareUp= spinconf.squareUp();
+    physprops.CollaxisAndIndex = spinconf.normalizedCollinearityIndex();
+    physprops.ChiralityMagnitude=spinconf.spinChiralityMagnitude();
 
 
 // electrical polarisation P (makes only sense if total charge is zero)

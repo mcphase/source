@@ -31,8 +31,11 @@ nofmaxspinschangeDiv=0;
  sps=spincf(1,1,1,cs.nofatoms,cs.nofcomponents);
  mf=mfcf(1,1,1,cs.nofatoms,cs.nofcomponents);
  fe=0;u=0;
-}
+ squareUp=0;           // index 0-1 on how much the spins structure is EM (squared up)
+ CollaxisAndIndex=Vector(1,3); // Vector indicating magnitude of collinearity (0-1) and direction
+ ChiralityMagnitude=0; // chirality 0-1
 
+}
 
 //kopier-konstruktor
 physproperties::physproperties (const physproperties & p)
@@ -42,6 +45,9 @@ physproperties::physproperties (const physproperties & p)
   T=p.T;
   m=Vector(1,3); 
   mabc=Vector(1,3); 
+  squareUp=p.squareUp;
+  ChiralityMagnitude=p.ChiralityMagnitude;
+  CollaxisAndIndex=Vector(1,3);CollaxisAndIndex=p.CollaxisAndIndex;
   Pelabc=Vector(1,3); Pel=Vector(1,3);
   Pelabc0=Vector(1,3); Pel0=Vector(1,3);
   Hint=Vector(1,HEXT_DIMENSION);
@@ -559,6 +565,39 @@ if(ini.save_cvg_file==1)
     
    fclose(fout);
   }
+//---------------------------------------mcphas.top--------------------------------------------------  
+errno = 0;
+ strcpy(outfilename+10+strlen(prefix),"mcphas.top");
+if (washere==0&&filemode[0]!='a')unlink(outfilename);  // delete all files from previous runs 
+if(ini.save_top_file==1)
+ {if (ini.verbose==1)printf("saving %s- topology\n",outfilename);
+  if (washere==0)
+  {  fout = fopen_errchk (outfilename,filemode);
+   fprintf(fout, "#output file of program %s ",MCPHASVERSION);
+   curtime=time(NULL);loctime=localtime(&curtime);fputs (asctime(loctime),fout);
+   fprintf(fout,"#!<--mcphas.mcphas.top-->\n");
+   fprintf(fout,"#*********************************************************\n");
+   fprintf(fout,"# mcphas - program to calculate static magnetic properties\n");
+   fprintf(fout,"# reference: M. Rotter JMMM 272-276 (2004) 481\n");
+   fprintf(fout,"#**********************************************************\n");
+   fprintf(fout,"# Topological information about magnetic moments\n");
+   str[0]='\0';
+   snprintf(str+strlen(str),MAXNOFCHARINLINE-strlen(str), 
+         "SquareUp   Chirality   Collinearity  Collaxis_i Collaxis_j Collaxis_k ");
+   ini.print_usrdefcolhead(fout,str);
+  fclose(fout);
+   }
+ fout = fopen_errchk (outfilename,"a");
+   if (ini.verbose==1)printf(" .... saving convergence information in %s\n",outfilename);
+   ini.print_usrdefcols(fout,x,y,T,Hint,inputpars.cs.abc,M,P,false);
+   
+  double collinearity = Norm(CollaxisAndIndex);
+  fprintf(fout,"%.3f %.3f %.3f %.3f %.3f %.3f\n",squareUp,ChiralityMagnitude,collinearity,
+                CollaxisAndIndex(1) / collinearity,
+                CollaxisAndIndex(2) / collinearity,
+                CollaxisAndIndex(3) / collinearity);   
+   fclose(fout);
+  }
 
 //-----------------------------------mcphas.cel ----------------------------------------------------  
 errno = 0;  
@@ -1000,6 +1039,44 @@ found=0;while(found==0){
      }
    fclose(fin);
    
+//-----------------------------------------mcphas.top------------------------------------------------  
+  errno = 0; 
+if(ini.save_top_file==1){
+  strcpy(infilename,"./results/");strcpy(infilename+10,readprefix);
+  strcpy(infilename+10+strlen(readprefix),"mcphas.top");
+    if (ini.verbose==1)printf("reading %s\n",infilename);
+  fin = fopen_errchk (infilename,"r");
+found=0;while(found==0){ 
+ while (feof(fin)==0&&0==inputline(fin,nn)){}  // if yes -> input them
+   if (feof(fin)!=0) {fclose(fin);return 1;}
+   found=ini.checkTH(nn,T,Hint,inputpars.cs.abc,M,P);
+     }
+   fclose(fin);
+ 
+   squareUp=nn[8];
+  ChiralityMagnitude=nn[9];
+  CollaxisAndIndex(1)=nn[11];
+  CollaxisAndIndex(1)=nn[12];
+  CollaxisAndIndex(1)=nn[13];
+   }
+//-----------------------------------------mcphas.cvg------------------------------------------------  
+  errno = 0; 
+if(ini.save_cvg_file==1){
+  strcpy(infilename,"./results/");strcpy(infilename+10,readprefix);
+  strcpy(infilename+10+strlen(readprefix),"mcphas.cvg");
+    if (ini.verbose==1)printf("reading %s\n",infilename);
+  fin = fopen_errchk (infilename,"r");
+  found=0;while(found==0){ 
+ while (feof(fin)==0&&0==inputline(fin,nn)){}  // if yes -> input them
+   if (feof(fin)!=0) {fclose(fin);return 1;}
+   found=ini.checkTH(nn,T,Hint,inputpars.cs.abc,M,P);
+     }
+   fclose(fin);
+ 
+   nofrepeats=nn[9];noffecalccalls=nn[10];
+   nofmaxloopDiv==nn[11];nofmaxspinschangeDiv==nn[12];
+   }
+
 //-----------------------------------------------------------------------------------------  
  nmax=nofspincorr; // look how many spincorrelationfunction we have indeed calculated - the 
                    // user wanted nofspincorr, but maybe it was fewer ...
@@ -1129,6 +1206,7 @@ found=0;while(found==0){
 
 //-----------------------------------------------------------------------------------------  
  errno = 0;
+ if(ini.save_sps_file==1){
  strcpy(infilename+10+strlen(readprefix),"mcphas.sps");
    if (ini.verbose==1)printf("reasding %s- spinconfiguration\n",infilename);
   fin = fopen_errchk (infilename,"r");
@@ -1145,7 +1223,7 @@ found=0;while(found==0){
    found=ini.checkTH(nn,T,Hint,inputpars.cs.abc,M,P);
                } 
    fclose(fin);
-  
+  }
  
 //-----------------------------------------------------------------------------------------  
  errno = 0;

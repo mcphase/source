@@ -116,6 +116,8 @@ int verbose;
   int save_sps_file;
   // nonzero if mcphas.cvg file  is to be generated
   int save_cvg_file;
+  // nonzero if mcphas.top file  is to be generated
+  int save_top_file;
 
 // ***************** intelligent functions **********************
  // set external field and Temperature given x and y

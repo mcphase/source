@@ -4,6 +4,7 @@
 // methods for class spincf 
 #include <martin.h>
 #include <complex>
+#include <array>
 #include "spincf.hpp"
 #include "density.hpp"
 #include "jjjpar.hpp"
@@ -650,7 +651,7 @@ Vector spincf::normalizedCollinearityIndex()
                 const Vector& stored = mom[in(i, j, k)];
 
                 for (int atom = 1; atom <= nofatoms; ++atom) {
-                    const int offset = 3 * (atom - 1);
+                    const int offset = nofcomponents * (atom - 1);
 
                     double v[3] = {
                         stored(offset + 1),
@@ -762,7 +763,7 @@ double spincf::squareUp()
                 const Vector& stored = mom[in(i, j, k)];
 
                 for (int atom = 1; atom <= nofatoms; ++atom) {
-                    const int offset = 3 * (atom - 1);
+                    const int offset = nofcomponents * (atom - 1);
 
                     const double x = stored(offset + 1);
                     const double y = stored(offset + 2);
@@ -809,7 +810,7 @@ double spincf::spinChiralityMagnitude()
                 const Vector& stored = mom[in(i, j, k)];
 
                 for (int atom = 1; atom <= nofatoms; ++atom) {
-                    const int offset = 3 * (atom - 1);
+                    const int offset = nofcomponents * (atom - 1);
 
                     double x = stored(offset + 1);
                     double y = stored(offset + 2);
@@ -819,7 +820,9 @@ double spincf::spinChiralityMagnitude()
                     if (norm == 0.0)
                         continue;  // Exclude nonmagnetic atoms.
 
-                    spins.push_back({x / norm, y / norm, z / norm});
+                    const std::array<double, 3> u = {{x / norm, y / norm, z / norm}};
+                   spins.push_back(u);
+
                 }
             }
         }

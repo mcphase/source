@@ -70,6 +70,13 @@ int read(par & inputpars,char * readprefix,inipar & ini);
 
 Vector Pdiveps0(); // electric Polarisation in V/m
 Vector mu0M();// magnetisation mu0*M(Tesla) 
+
+// topological information for file .top
+ double squareUp;           // index 0-1 on how much the spins structure is EM (squared up)
+ Vector CollaxisAndIndex; // Vector indicating magnitude of collinearity (0-1) and direction
+ double ChiralityMagnitude; // chirality 0-1
+
+
 };
 
 
