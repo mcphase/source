@@ -1,83 +1,96 @@
-#! /usr/bin/perl
+#!/usr/bin/perl
+use strict;
+use warnings;
+use File::Temp qw(tempfile);
 
-
-
-# perl packages to use
-use FileHandle;
-use PDL;
-
-
-
-
-
-#get filename from command line if given
-
-if ($#ARGV<1)
-
-{print "program sortf: sorts file according to ascending values in column
-
-    use as sortf column filename
-
-          column  ...... column containing values to be sorted
-
-	  filename... filename to be read 
-\n";
-
-
-
-exit(0);
-
-}else{print STDERR "#* $0 *\n";}
-
-$ARGV[0]=~s/x/*/g;$col=eval $ARGV[0]; shift @ARGV;--$col;
- foreach (@ARGV)
-  { $file=$_;print "<".$file;
-    open (Fout, ">range.out");
-   my ($data) = read_data_file_2D($_);
-   $ix = qsorti $data;
-    for($i=0;$i<$ix->getdim(0);++$i)
-    {$row=$ix->at($i);
-     print Fout $lines[$row];
-    }
-      close Fout;
-     unless (rename "range.out",$file)
-     {unless(open (Fout, ">$file"))
-      {die "\n error:unable to write to $file\n";}
-      open (Fin, "range.out");
-      while($line=<Fin>){ print Fout $line;}
-      close Fin;
-      close Fout;
-      system "del range.out";
-     }
-      print ">\n";
-  }
-
-# Read 2D numeric data, skipping comment lines.
-sub read_data_file_2D {
-    my ($file) = @_;
-    my $hh = new FileHandle;
-     my @xlist = ();
-     @lines= ();
-  # input data int piddle
-  if(open($hh,$file))
-  {      while(<$hh>)
-     {if (/^\s*#/){print Fout $_;}
-      else
-      {$line=$_;
-       @numbers=split(" ",$line);      
-       $x=new PDL($numbers[$col]);
-       push(@xlist,$x);
-       push(@lines,$line);
-      }
-     }
-  
-   close $hh;
-    return (cat @xlist);
-   } else {
-	print STDOUT "Warning: failed to read data file \"$file\"\n";
-	return undef;
-   }
+if (@ARGV < 2) {
+    die "Usage: sortf column[:column...] filename [filename...]\n"
+      . "Example: sortf 1:3:2 data.txt\n";
 }
 
+my $column_spec = shift @ARGV;
+my @columns = split /:/, $column_spec;
+
+die "Invalid column list: use positive column numbers separated by colons\n"
+    if !@columns || grep { !/^\d+$/ || $_ < 1 } @columns;
+
+# Convert from 1-based column numbers to 0-based indexes.
+@columns = map { $_ - 1 } @columns;
+
+for my $file (@ARGV) {
+    open my $in, '<', $file
+        or die "Cannot read '$file': $!\n";
+
+    my (@preamble, @rows);
+    my $line_number = 0;
+
+    while (my $line = <$in>) {
+        ++$line_number;
+
+        # Keep comments and blank lines at the beginning of the output.
+        if ($line =~ /^\s*(?:#|$)/) {
+            push @preamble, $line;
+            next;
+        }
+
+        my @fields = split ' ', $line;
+
+           for my $col (@columns) {
+            die "Line $line_number in '$file' has no column "
+              . ($col + 1) . "\n"
+                if $col > $#fields;
+        }
+
+        push @rows, {
+            line   => $line,
+            fields => \@fields,
+            order  => scalar @rows,
+        };
+
+    }
+    close $in or die "Error closing '$file': $!\n";
+
+    # Stable lexicographic numeric comparison using the requested columns.
+        @rows = sort {
+        my $comparison = 0;
+
+        for my $col (@columns) {
+            my ($left, $right) = ($a->{fields}[$col], $b->{fields}[$col]);
+
+            if (is_number($left) && is_number($right)) {
+                $comparison = $left <=> $right;
+            } else {
+                $comparison = lc($left) cmp lc($right);
+            }
+
+            last if $comparison;
+        }
+
+        $comparison || ($a->{order} <=> $b->{order});
+    } @rows;
 
 
+    my ($out, $tempfile) = tempfile(
+        ".$file.sortf-XXXXXX",
+        DIR    => '.',
+        UNLINK => 0,
+    );
+
+    print {$out} @preamble, map { $_->{line} } @rows
+        or die "Error writing temporary output for '$file': $!\n";
+
+    close $out or die "Error closing temporary output for '$file': $!\n";
+
+    rename $tempfile, $file
+        or do {
+            unlink $tempfile;
+            die "Cannot replace '$file' with sorted output: $!\n";
+        };
+
+    print "Sorted $file\n";
+}
+
+sub is_number {
+    return defined $_[0]
+        && $_[0] =~ /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+}
