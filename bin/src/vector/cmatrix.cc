@@ -99,22 +99,48 @@ static complex<double>** newmat (int nrl, int nrh, int ncl, int nch)
 // allocate the dynamic part of a matrix on the heap
 //
 {
+ if (nrh < nrl || nch < ncl) {
+        Matpack.Error("ComplexMatrix(%d,%d,%d,%d): invalid bounds",
+                      nrl, nrh, ncl, nch);
+        return nullptr;
+    }
+
+// Widen before subtracting, to avoid signed-int overflow.
+    const std::uint64_t rows =
+        static_cast<std::uint64_t>(
+            static_cast<std::int64_t>(nrh) - nrl + 1);
+    const std::uint64_t cols =
+        static_cast<std::uint64_t>(
+            static_cast<std::int64_t>(nch) - ncl + 1);
+
+    if (rows > std::numeric_limits<std::size_t>::max() / cols ||
+        rows * cols > std::numeric_limits<std::size_t>::max()
+                          / sizeof(complex<double>)) {
+        Matpack.Error("ComplexMatrix(%d,%d,%d,%d): dimensions overflow",
+                      nrl, nrh, ncl, nch);
+        return nullptr;
+    }
     complex<double>* v;
     complex<double> **M;
     complex<double>** m;
     int rsize = nrh-nrl+1; 
     int csize = nch-ncl+1;
 
+ try {
     if ((m = new complex<double>*[rsize])) {
 	M = m - nrl;
 	if ((v = new complex<double>[csize*rsize])) {
 	    for (v -= ncl; rsize--; v += csize)  *m++ = v;
-	    return M;
+	    
 	}
     }
-    Matpack.Error("ComplexMatrix(%d,%d,%d,%d): newmat: allocation failure",
-	 nrl,nrh,ncl,nch);
-    return (complex<double>**) 0;
+    } catch (const std::bad_alloc&) {
+        Matpack.Error("ComplexMatrix(%d,%d,%d,%d): allocation failure",
+                      nrl, nrh, ncl, nch);
+        return nullptr;
+    }
+   
+  return M;
 }
 
 
@@ -145,17 +171,26 @@ ComplexMatrix::ComplexMatrix (int nrl, int nrh, int ncl, int nch)
 //  Allocates a complex matrix[nrl..nrh,ncl..nch] 
 //
 {
+  if (nrh < nrl || nch < ncl) {
+        Matpack.Error("ComplexMatrix: invalid bounds (%d,%d,%d,%d)",
+                      nrl, nrh, ncl, nch);
+        return;
+    }
    // set the dimension information
     rl = nrl; rh = nrh;
     cl = ncl; ch = nch;
     nrow = nrh-nrl+1;
     ncol = nch-ncl+1;
 
-    // allocate the matrix structure
-    M = newmat(nrl,nrh,ncl,nch);
+    try {
+        M = newmat(nrl, nrh, ncl, nch);
+        D = new Reference;
+    } catch (const std::bad_alloc&) {
+        Matpack.Error("ComplexMatrix(%d,%d,%d,%d): allocation failure",
+                      nrl, nrh, ncl, nch);
+        return;
+    }
 
-    // set the reference count
-    D = new Reference;
     isempty = false;
 }     
 

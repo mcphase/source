@@ -289,8 +289,8 @@ if(setnn){
     else if (iptr != nullptr) nn[i] = *iptr;
 
     switch (i) {
-        case 8: case 9:   snprintf(num, 40, "%ip ", *iptr); break;
-        case 10: case 11: snprintf(num, 40, "%i x ", *iptr); break;
+        case 8: case 9:   
+        case 10: case 11: 
         case 12:          snprintf(num, 40, "%i ", *iptr); break;
         default:          snprintf(num, 40, "%4.4g ", myround(nn[i])); break;
     }
@@ -1024,14 +1024,6 @@ found=0;
   strcpy(infilename+10+strlen(readprefix),"mcphas.xyt");
     if (ini.verbose==1)printf("reading %s\n",infilename);
   fin = fopen_errchk (infilename,"r");
-// check x y T Hint[1] Hint[2] Hint[3] agrees and fe nonzero ?
-//then read j ... not necessary
-   //fprintf (fin, "%4.4g %4.4g %4.4g %4.4g %4.4g  %4.4g %4.4g       %ip           %ip      ",
-     //       myround(x),myround(y),myround(T),myround(Norm(Hijk)),myround(Hint[1]),myround(Hint[2]),myround(Hint[3]),j,sps.wasstable);
-        // then read totalJ ... not necessary if sps is read !!
-//   for(i1=1;i1<=nofcomponents();++i1)
-//	      {fprintf(fin,"%4.4g ",myround(totalJ(i1)));}
-//	      fprintf(fin,"\n");
 found=0;while(found==0){ 
  while (feof(fin)==0&&0==inputline(fin,nn)){}  // if yes -> input them
    if (feof(fin)!=0) {fclose(fin);return 1;}

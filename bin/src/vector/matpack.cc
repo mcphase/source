@@ -142,22 +142,21 @@ void Mat::Error (int err, const char* msg, ...)
 	snprintf(message,sizeof(message),"Error:    ");
 
     va_start(argptr,msg);
-//    int l = message ? strlen(message) : 0;
-    int l = strlen(message);
+const int l = static_cast<int>(strlen(message));
+vsnprintf(message + l, sizeof(message) - l, msg, argptr);
 
-    vsnprintf(message+l,strlen(message+l),msg,argptr);
     va_end(argptr);
 
     // don't bother about error any more
     if (behaviour == IgnoreError || behaviour == SuppressWarning) return;
     // else print error message
     cerr << message << endl;
-    cerr << msg << endl;
 
-    if (behaviour == DisregardError) return;
+if (behaviour == DisregardError) return;
 
-    // fatal error with exit
-    cerr << "...exiting" << endl;
+cerr << "...exiting" << endl;
+
+    
 
     if (behaviour == ExitOnError)
 	exit(1);
@@ -197,9 +196,8 @@ void Mat::Error (const char* msg, ...)
 	snprintf(message,sizeof(message),"Error: ");
 
     va_start(argptr,msg);
-    //int l = message ? strlen(message) : 0;
-    int l =strlen(message);
-    vsnprintf(message+l,strlen(message+l),msg,argptr);
+   const int l = static_cast<int>(strlen(message));
+vsnprintf(message + l, sizeof(message) - l, msg, argptr);
     va_end(argptr);
 
     // don't bother about error any more
@@ -256,9 +254,9 @@ void Mat::Warning (int err, const char* msg, ...)
 	snprintf(message,sizeof(message),"Warning: ");
 
     va_start(argptr,msg);
-//    int l = message ? strlen(message) : 0;
-    int l=strlen(message);
-    vsnprintf(message+l,strlen(message+l),msg,argptr);
+const int l = static_cast<int>(strlen(message));
+vsnprintf(message + l, sizeof(message) - l, msg, argptr);
+
     va_end(argptr);
 
     // don't bother about warning any more
