@@ -136,14 +136,18 @@ if(physprop!=NULL){(*physprop).Ecorrsa/=(double)sps.n();(*physprop).Hs/=(double)
 
 fe/=(double)sps.n(); //normalise to primitiv crystal unit cell
 U/=(double)sps.n();//fprintf(stdout,"hello fe=%g\n",fe);
-if(ini.doeps){Eelastic=0.5*sps.epsilon*inputpars.Cel*sps.epsilon;// (Eelastic)
+if(ini.doeps){ //  magnetoelastic energy
+               //  (was included in correction term (Eelastic (1)) but should be fully considered)
+               // factor 0.5 removed 6.12.2026 MR for consistency
+               //fe-=0.5*sps.epsilon*mf.epsmf;
+               //U-=0.5*sps.epsilon*mf.epsmf; 
+               fe-=sps.epsilon*mf.epsmf;
+               U-=sps.epsilon*mf.epsmf; 
+
+              Eelastic=0.5*sps.epsilon*inputpars.Cel*sps.epsilon;// (Eelastic)
               fe+=Eelastic;U+=Eelastic; // add elastic energy (1)
               
-               // re-correct magnetoelastic energy
-               //  (was included in correction term (Eelastic (1)) but should be fully considered)
-               fe-=0.5*sps.epsilon*mf.epsmf;
-               U-=0.5*sps.epsilon*mf.epsmf; 
-
+              
                // add external stress energy
                fe-=sps.epsilon*sigma;
                U-=sps.epsilon*sigma;
