@@ -20,10 +20,10 @@ int rephtcalc(Vector & Happ,double T,inipar & ini,par & inputpars,qvectors & tes
 {int j=1;
 
 float rr=fmodf(ini.repeat-0.00001,1.0);
-          double maxstamf=ini.maxstamf;int rep;
+          double maxstamf=ini.maxstamf;int rep;float  x=0,y=0;
           int maxnofmfloops=ini.maxnofmfloops,maxspinchange=ini.maxspinchange;
           for(rep=0;rep<=floor(ini.repeat)&&j>0;++rep)
-          {j=htcalc(Happ,T,ini,inputpars,testqs,testspins,physprops,0);
+          {j=htcalc(x,y,Happ,T,ini,inputpars,testqs,testspins,physprops,0);
           // returns j=0 if successfull
  //  --> if no spinconfiguration has been found at ht point
  // returns j=1 if recalculation of fe yields too different value
@@ -268,7 +268,7 @@ if(NUM_THREADS>256){fprintf(stderr,"Error mcphas: too many threads required - ch
 #endif
 
  // load testspinconfigurations (nooftstspinconfigurations,init-file,sav-file)
-   testspincf testspins (ini.maxnoftestspincf,"./mcphas.tst","./results/mcphas.phs",inputpars.cs.nofatoms,inputpars.cs.nofcomponents);
+   testspincf testspins (ini.maxnoftestspincf,"./mcphas.tst","./results/mcphas.tst",inputpars.cs.nofatoms,inputpars.cs.nofcomponents);
    ini.testspins=&testspins;
    if(ini.verbose==1){testspins.save("./results/_mcphas.tst",filemode);}else{unlink("./results/_mcphas.tst");}
    qvectors testqs (ini.qmin,ini.qmax,ini.deltaq,ini.maxqperiod,ini.maxnofspins ,inputpars,Imax,"./results/mcphas.qvc",ini.verbose);

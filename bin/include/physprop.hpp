@@ -4,6 +4,9 @@
 #ifndef PHYSPROP
 #define PHYSPROP
 
+#include <memory>
+#include <algorithm>
+#include <cstddef>
 
 #include<par.hpp>
 #include<inipar.hpp>
@@ -17,20 +20,46 @@ class physproperties
  int washere,nofspincorr;
  cryststruct cs;
   public:
-float x,y; // phasediagramm labels  
 int j;  // index of spinstructure
+
+// external paramters
+float x,y; // phasediagramm labels  
 double T; // temperature
-double cv; // specific heat
-Vector m,mabc,Pel,Pelabc,Pel0,Pelabc0,totalJ; 
-Matrix cel,chi;
 Vector Hint; // the vector Hint stored in physprop refers always to the 
              // internal field in the sample 
  // moment and H field and electrical polarisation (Pel0 refers to 
  // structural (probably not measurable) polarisation in case of lack of inversion symmetry,
  // Pel is the induced polarisation)
+
+// observables
+double cv; // specific heat
+Vector m,mabc,Pel,Pelabc,Pel0,Pelabc0,totalJ; 
+Matrix cel,chi;
 double fe;
 double u; // free energy and mag energy per ion
-double Eelastic; // elastic energy per ion
+double Eelastic; // elastic energy per ion in meV
+
+//needed  formcphas.meV files
+double E2ion; // energy of bilinear interactions from table in mcphas.j
+                 // =-sum_s Ecorrs(s)
+double G; // magnetoelastic(magnetic electorns)+Gmixing(phonons) energy
+Vector Hs;  //  energy expectation values of  single ion Hamiltonian <H(s)>  
+            // i.e. vector 1-nofatoms: energy expectation values without mean field energy, 
+           // i.e. us+sum_{\alpha=1,..,nofcomponents} H^s_{\alpha}*<I^s_{\alpha}>,
+           //  (us is U returned by Icalc)
+Vector Fs;  //  free energy of  single ion Hamiltonian <H(s)>  
+            // i.e. vector 1-nofatoms: free energy for single ion without mean field energy, 
+           // i.e. -kTlnzs+sum_{\alpha=1,..,nofcomponents} H^s_{\alpha}*<I^s_{\alpha}>
+           //   =-kTlnzs+2E_{corr}^s,
+           //  (lnzs is lnz returned by Icalc)
+Vector Ecorrs; // correction term 0.5* sum_{\alpha=1,..,nofcomponents} H^s_{\alpha}*<I^s_{\alpha}>         
+Matrix Ecorrsa; // individual corrections for each component, i.e. 0.5* H^s_{\alpha}*<I^s_{\alpha}> 
+Vector Gs;  // vector 1-nofatoms: magnetoelastic or mixing energies of displacement and strain
+               // i.e. G(s)=sum_{a=1}^{nofcomponents}  Gsa(a)
+Matrix Gsa; // individual contribution to Gs: i.e. Gsa=-sum_{d=1,...,6}eps_d G^{da}<I^s_a>               
+// ------     
+
+
 int nofatoms();
 int nofcomponents();
 

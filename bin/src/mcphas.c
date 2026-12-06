@@ -200,7 +200,7 @@ T=0.0;h=0;
     strcpy(prefix,ini.prefix);strcpy(prefix+strlen(ini.prefix),"mcphas.tst");
     fin=fopen(prefix,"rb");if(fin==NULL)strcpy(prefix,"mcphas.tst");else    fclose(fin);
     if(tracetest!=0){fprintf(stderr,"# ATTENTION: option -t %i - tracing only test structure number %i from file %s\n",tracetest,tracetest,prefix); }           
-    strcpy(outfilename,"./results/");strcpy(outfilename+10,ini.prefix);strcpy(outfilename+10+strlen(ini.prefix),"mcphas.phs");
+    strcpy(outfilename,"./results/");strcpy(outfilename+10,ini.prefix);strcpy(outfilename+10+strlen(ini.prefix),"mcphas.tst");
     testspincf testspins (ini.maxnoftestspincf,prefix,outfilename,inputpars.cs.nofatoms,inputpars.cs.nofcomponents);
     ini.testspins=&testspins;
 
@@ -359,7 +359,7 @@ if (j==1){physprop.noffecalccalls=0;
           int maxnofmfloops=ini.maxnofmfloops;
           double maxspinchange=ini.maxspinchange;
           for(rep=0;rep<=floor(ini.repeat)&&j>0;++rep)
-          {j=htcalc(h,T,ini,inputpars,testqs,testspins,physprop,tracetest);
+          {j=htcalc(x,y,h,T,ini,inputpars,testqs,testspins,physprop,tracetest);
           // returns j=0 if successfull
  //  --> if no spinconfiguration has been found at ht point
  // returns j=1 if recalculation of fe yields too different value
@@ -383,7 +383,7 @@ if (j==1){physprop.noffecalccalls=0;
         // if cv!=0 attempt to calculate specific heat by applying a temperature step
        if(cv!=0)
          {physproperties pp(physprop);
-          double T1=T+cv;if(htcalc(h,T1,ini,inputpars,testqs,testspins,pp,tracetest)!=0)
+          double T1=T+cv;if(htcalc(x,y,h,T1,ini,inputpars,testqs,testspins,pp,tracetest)!=0)
                   physprop.cv=0;
                 else
                   physprop.cv=(pp.u-physprop.u)/cv; // calculate specific heat 
@@ -394,7 +394,7 @@ if (j==1){physprop.noffecalccalls=0;
           Matrix s(1,6,1,6);//myPrintVector(pp.sps.epsilon,"Initial Strain");
           int cel_not_stable=0;
           for(int n=1;n<=6;++n){h(6+n)+=cel;if(ini.verbose){printf("Applying");Vector stress(h(7,12));myPrintVector(stress,"Stress s1-6");}
-                                cel_not_stable+=htcalc(h,T,ini,inputpars,testqs,testspins,pp,tracetest);
+                                cel_not_stable+=htcalc(x,y,h,T,ini,inputpars,testqs,testspins,pp,tracetest);
                                 h(6+n)-=cel;if(ini.verbose){myPrintVector(pp.sps.epsilon,"Calculated Strain eps1-6");}
                                 for(int m=1;m<=6;++m)s(n,m)=(pp.sps.epsilon(m)-physprop.sps.epsilon(m))/cel;
                                }  // sigma=cel* eps    eps=s*sigma
@@ -409,7 +409,7 @@ if (j==1){physprop.noffecalccalls=0;
           Matrix chi(1,3,1,3);//myPrintVector(pp.sps.epsilon,"Initial Strain");
           int Hchi_not_stable=0;
           for(int n=1;n<=3;++n){h(n)+=Hchi;if(ini.verbose){printf("Applying");Vector field(h(1,3));myPrintVector(field,"Stress Hi Hj Hk (T)");}
-                                Hchi_not_stable+=htcalc(h,T,ini,inputpars,testqs,testspins,pp,tracetest);
+                                Hchi_not_stable+=htcalc(x,y,h,T,ini,inputpars,testqs,testspins,pp,tracetest);
                                 h(n)-=Hchi;if(ini.verbose){myPrintVector(pp.m,"Calculated Moment");}
                                 for(int m=1;m<=3;++m)chi(n,m)=(pp.m(m)-physprop.m(m))/Hchi;
                                }  

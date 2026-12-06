@@ -121,7 +121,7 @@ static complex<double>** newmat (int nrl, int nrh, int ncl, int nch)
         return nullptr;
     }
     complex<double>* v;
-    complex<double> **M;
+    complex<double> **M=nullptr;
     complex<double>** m;
     int rsize = nrh-nrl+1; 
     int csize = nch-ncl+1;

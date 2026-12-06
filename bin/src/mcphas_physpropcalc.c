@@ -4,19 +4,19 @@
 void physpropclc(Vector & H,double T,spincf & sps,mfcf & mf,physproperties & physprops,inipar & ini,par & inputpars)
 { int i,j,k,l,n,m1; char text[MAXNOFCHARINLINE];char outfilename[MAXNOFCHARINLINE];FILE * fin_coq; 
  //save fe and u
-//save spinarrangement
+//save spinarrangement --------------------------------------------------------------
       physprops.sps=sps;
 
-//save mfarrangement
+//save mfarrangement --------------------------------------------------------------
       physprops.mf=mf;
 
-// moments <I>
+// average over supercell of moments <Is> --------------------------------------------------------------
        physprops.totalJ=sps.totalJ();
 
 
  if(ini.maxnofmfloops>0){ // only do something if in MF-mode
 
- // calculate nettomoment  and topological information from spinstructure
+ // calculate nettomoment  and topological information from spinstructure -----------------
     Vector mom(1,3),d1(1,inputpars.cs.nofcomponents);physprops.m=0;
     spincf spinconf(mf.na(),mf.nb(),mf.nc(),mf.nofatoms,3);
     for (l=1;l<=inputpars.cs.nofatoms;++l){
@@ -32,7 +32,7 @@ void physpropclc(Vector & H,double T,spincf & sps,mfcf & mf,physproperties & phy
     physprops.ChiralityMagnitude=spinconf.spinChiralityMagnitude();
 
 
-// electrical polarisation P (makes only sense if total charge is zero)
+// electrical polarisation P (makes only sense if total charge is zero)--------------------
 // in units C/m^2...
 // to get it in|e|/A^2 ... sum dipole moment |e|A of magnetic unit cell and divide by unit cell volume in A^3
 if(fabs(inputpars.totalcharge)<SMALLCHARGE)
@@ -53,7 +53,6 @@ for (l=1;l<=inputpars.cs.nofatoms;++l){
 
     }}}}
 
-
     physprops.Pel/=(double)sps.n()*inputpars.cs.pVol(); // divide by number of primitive cells in supercelland Vol of prim unitcell
 // thus we have not Pel in units of |e|A/A^3=|e|/A^2. For SI we need it in C/m^2
 // |e|=1.602189e-19 Coulomb
@@ -65,7 +64,7 @@ physprops.Pel*=16.02189;
 {physprops.Pel=0;if(ini.verbose==1){printf("...unit cell total charge=%g calculating electrical Polarisation does not make sense\n",inputpars.totalcharge);}}
 
 
-// thermal expansion - magnetostricton correlation-functions
+// thermal expansion - magnetostricton correlation-functions--------------------------------
 // according to each neighbour given in mcphas.j a correlation
 // function is calculated - up to ini.nofspincorrs neighbours
  int nmax,i1,j1,k1,l1,is;Vector xyz(1,3),d(1,3),d_rint(1,3);
@@ -93,7 +92,7 @@ physprops.jj[n](k1+inputpars.cs.nofcomponents*inputpars.cs.nofcomponents*(l-1))=
  }
 }
 
-// neutron intensities (structure factor)
+// neutron intensities (structure factor)-----------------------------------------------
       // check if maxnofhklis was modified by user
   if (ini.maxnofhkls!=physprops.maxnofhkls){physprops.update_maxnofhkls(ini.maxnofhkls);}
   int qh,qk,ql;j=0;
@@ -267,7 +266,7 @@ if(ini.verbose==1){printf(".. calculating physprops finished\n");}
 }
 }
 
-
+// ******************************************************************************************
 // for exchange striction - load exchange striction parameters into ip and store _file
 // returns true if successful
 bool parload(par *& ip,char * iniprefix, const char * filename, int & verbose,par & inputpars, par * ipx = NULL)

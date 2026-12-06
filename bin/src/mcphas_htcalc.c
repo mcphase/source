@@ -1,6 +1,6 @@
 // routines for mcphas for calculation of magnetic phases
 // htcalc.c
-void logfe(int j,int r, double sc,inipar & ini,par & inputpars,spincf & sps,double fe,int thread_id)
+void logfe(int j,int r, double sc,inipar & ini,par & inputpars,spincf & sps,double fe,double U, double Eelastic,int thread_id)
 { char outfilename[MAXNOFCHARINLINE];
 FILE * felog; // logfile for q dependence of fe
 
@@ -91,7 +91,7 @@ FILE * felog; // logfile for q dependence of fe
                    strcpy(outfilename+10+strlen(ini.prefix),"mcphas.log");
                    felog=fopen_errchk(outfilename,"a");
                    if (ini.verbose==1||fe>FEMIN_INI){fprintf(felog,"#! nofatoms=%i nofcomponents=%i fe=%10.6g\n#",inputpars.cs.nofatoms,inputpars.cs.nofcomponents,fe);}
-                    fprintf(felog,"%10.6g %10.6g %10.6g %3i %20.16g %3i %3i %3i %3i %i %10.6g %i\n",hkls(1),hkls(2),hkls(3),nk,fe,j,sps.na(),sps.nb(),sps.nc(),r,sc,thread_id);
+                    fprintf(felog,"%10.6g %10.6g %10.6g %3i %20.16g %20.16g %20.16g %3i %3i %3i %3i %i %10.6g %i\n",hkls(1),hkls(2),hkls(3),nk,fe,U,Eelastic,j,sps.na(),sps.nb(),sps.nc(),r,sc,thread_id);
                    if (ini.verbose==1&&fe<2*FEMIN_INI){sps.print(felog);}
 	           fclose(felog);
                   delete []mq;
@@ -400,7 +400,7 @@ if (ini.verbose==1){fprintf(stdout,">(%ix%ix%i)r%i->(%ix%ix%i)fe=%f->%fmeV ",sps
  
 	    
   // log fe if required
-   if (ini.logfevsQ==1) logfe(j,r,sc,ini,inputpars,sps,fe,thread_id);
+   if (ini.logfevsQ==1) logfe(j,r,sc,ini,inputpars,sps,fe,U,Eelastic,thread_id);
 
       }
 
@@ -434,7 +434,7 @@ if (ini.verbose==1){fprintf(stdout,">(%ix%ix%i)r%i->(%ix%ix%i)fe=%f->%fmeV ",sps
       #endif // def _THREADS
 }
 
-int  htcalc (Vector & Happ,double T,inipar & ini,par & inputpars,qvectors & testqs,
+int  htcalc (float & x, float & y,Vector & Happ,double T,inipar & ini,par & inputpars,qvectors & testqs,
              testspincf & testspins, physproperties & physprops,int tracetest)
 {/* calculates magnetic structure at a given HT- point  
   on input: 
@@ -478,7 +478,9 @@ if (T<=0.01){fprintf(stderr," ERROR htcalc - temperature too low - please check 
  if (ini.logfevsQ==1) {strcpy(outfilename,"./results/");strcpy(outfilename+10,ini.prefix);
                        strcpy(outfilename+10+strlen(ini.prefix),"mcphas.log");
                        felog=fopen_errchk(outfilename,"a");
-               fprintf(felog,"#Logging of h k l multiplicity fe[meV] spinconf_nr n1xn2xn3 nof_mf_loops spinchange threadid at T=%g Hexti=%g Hextj=%g Hextk=%g\n",T,Happ(1),Happ(2),Happ(3));
+               fprintf(felog,"#!");Vector M(1,3);M=0;Vector P(1,3);P=0;
+               ini.print_usrdefcols(felog,x,y,T,Happ,inputpars.cs.abc,M,P,true);
+               fprintf(felog," h k l multiplicity fe U Eelastic[meV] spinconf_nr n1xn2xn3 nof_mf_loops spinchange threadid\n");
                fclose(felog);
 	      }
  if (ini.verbose==1)
@@ -689,7 +691,7 @@ else // if yes ... then
   // now really calculate the physical properties
       mfcf mf(sps.na(),sps.nb(),sps.nc(),inputpars.cs.nofatoms,inputpars.cs.nofcomponents);int r;double sc;
       physprops.fe=fecalc(physprops.u,physprops.Eelastic,r,sc,Happ ,T,ini,inputpars,sps,mf,&physprops); 
-   if (ini.logfevsQ==1) logfe(physprops.j,r,sc,ini,inputpars,sps,physprops.fe,0);
+   if (ini.logfevsQ==1) logfe(physprops.j,r,sc,ini,inputpars,sps,physprops.fe,physprops.u,physprops.Eelastic,0);
 
       spincf magmom(sps.na(),sps.nb(),sps.nc(),inputpars.cs.nofatoms,3);
                    int i1,j1,k1,l1,m1;Vector mom(1,3),d1(1,inputpars.cs.nofcomponents);
@@ -730,7 +732,7 @@ else // if yes ... then
 		}
   //printf("G");fflush(stdout);delete magmom;
    if(ini.verbose==1){printf(">");fflush(stdout);}
- //check if fecalculation gives again correct result
+ //check if fecalculation gave again correct result
    if (physprops.fe>femin+(0.00001*fabs(femin))&&ini.maxnofmfloops>2&&ini.nofMCsteps==0){int eq=0;
    #ifndef _THREADS
    if(spsmin==sps){eq=1;};//take spinconfiguration which gave minimum free energy as starting value

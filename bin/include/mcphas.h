@@ -49,7 +49,7 @@ void checkini(inipar & ini);
  // returns 1 if too maxnofspinconfigurations is exceeded
  // returns 2 if no spinconfiguration has been found at ht point
  */
-int htcalc(Vector & H,double T,inipar & ini, par & inputpars,qvectors & testqs,
+int htcalc(float & x, float & y,Vector & H,double T,inipar & ini, par & inputpars,qvectors & testqs,
                      testspincf & testspins,physproperties & physprops, int tracetest);
 
 // calculate physical properties for stabilized HT point

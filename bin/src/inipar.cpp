@@ -136,7 +136,7 @@ printf("RESULTS saved in directory ./results/  - files:\n");
    printf("#  %smcphas*.j*  - JJ correlation functions (for exchange magnetostriction)\n",prefix);
    printf("#  %smcphas.xyt  - phasediagram (stable conf.nr, angular and multipolar moments)\n",prefix);
    if(testqs!=NULL)printf("#!  %smcphas.qvc  - ...corresponding table of all nqvc=%i qvector generated test configs\n",prefix,(*testqs).nofqs());
-   if(testspins!=NULL)printf("#!  %smcphas.phs  - ...corresponding table of all ntst=%i configurations (except qvecs)\n",prefix,(*testspins).n);
+   if(testspins!=NULL)printf("#!  %smcphas.tst  - ...corresponding table of all ntst=%i configurations (except qvecs)\n",prefix,(*testspins).n);
    printf("#  _%smcphas.*   - parameters read from input parameter files (.tst,.ini,.j)\n",prefix);
    printf("#  ...         - and a copy of the single ion parameter files used.\n\n");
    double cpu_duration = (double)(std::clock() - startcputime) / (double)CLOCKS_PER_SEC;
@@ -592,6 +592,7 @@ int inipar::load (int & nofinis,char**lofpref)
   save_sps_file=0;
   save_cvg_file=0;
   save_top_file=0;
+  save_meV_files=0;
   
   while (fgets(instr,MAXNOFCHARINLINE,fin)!=NULL)
   {if(!(instr[strspn(instr," \t")]=='#'&&instr[strspn(instr," \t#")]!='!')&&instr[strspn(instr," \t")]!='[') // comment lines headed by # or [ are ignored in mcphas.ini
@@ -708,6 +709,7 @@ int inipar::load (int & nofinis,char**lofpref)
     extract_match( findnewmatch,nofinis,lofpref,instr,prefix,"save_sps_file",save_sps_file); 
     extract_match( findnewmatch,nofinis,lofpref,instr,prefix,"save_cvg_file",save_cvg_file); 
     extract_match( findnewmatch,nofinis,lofpref,instr,prefix,"save_top_file",save_top_file); 
+    extract_match( findnewmatch,nofinis,lofpref,instr,prefix,"save_meV_files",save_meV_files); 
 
        for(int j=1;j<=usrdefcols[0];++j) // extract user defined output columns
      {snprintf(somestring,MAXNOFCHARINLINE,"out%i",usrdefcols[j]);
@@ -898,6 +900,7 @@ checkpr(fout, "maxQ",maxQ,p.maxQ);
 checkpr(fout, "save_sps_file",save_sps_file,p.save_sps_file);
 checkpr(fout, "save_cvg_file",save_cvg_file,p.save_cvg_file);
 checkpr(fout, "save_top_file",save_top_file,p.save_top_file);
+checkpr(fout, "save_meV_files",save_meV_files,p.save_meV_files);
 
 }
 
@@ -935,7 +938,14 @@ void inipar::print (FILE * fout)
                   \n# to save a mcphas.cvg file with convergence information \
                   \nsave_cvg_file=%i\n \
                   \n# to save a mcphas.top file with topology indices \
-                  \nsave_top_file=%i\n\n",exit_mcphas,pause_mcphas,displayall,logfevsQ,save_sps_file,save_cvg_file,save_top_file);
+                  \nsave_top_file=%i \
+                  \n# to save a mcphas.meV and *.sipf.meV files with energy contributions\
+                  \nsave_meVfiles=%i \n\n",
+                  exit_mcphas,pause_mcphas,displayall,logfevsQ,
+                  save_sps_file,
+                  save_cvg_file,
+                  save_top_file,
+                  save_meV_files);
 
     fprintf(fout,"[XY PHASEDIAGRAM PARAMETERS]\n");
     fprintf(fout,"#xy phasediagram axes - parameters\n");
@@ -1092,6 +1102,8 @@ void inipar::print (FILE * fout)
     fprintf(fout," save_cvg_file=%i\n",save_cvg_file);
     fprintf(fout,"#  to generate mcphas.top file with information about topology set save_top_file to 1\n");
     fprintf(fout," save_top_file=%i\n",save_top_file);
+    fprintf(fout,"#  to generate mcphas.meV and *.sipf.meV files with information about energy contributions save_meV_files to 1\n");
+    fprintf(fout," save_meV_files=%i\n",save_meV_files);
 }
  int colcod[]={-1,19,20,0,21,1,2,3}; // field to store code for assigning type of data to columns of output,
                                            // set default values here (see list below for different types)
@@ -1130,7 +1142,8 @@ inipar::inipar (const char * file,char * pref,const char * prog)
   minnr3=0;
   maxnofmfloops=1000;maxstamf=1e-5;bigstep=1;maxspinchange=100;zero=0;repeat=0;
 nofthreads=0;getnofthread(nofthreads);
-  nofspincorrs=0;maxnofhkls=5;maxQ=3;maxnoftestspincf=1000;save_sps_file=0;save_cvg_file=0;save_top_file=0;
+  nofspincorrs=0;maxnofhkls=5;maxQ=3;maxnoftestspincf=1000;
+  save_sps_file=0;save_cvg_file=0;save_top_file=0;save_meV_files=0;
   nofstapoints=0;
   nofreppoints=0;
   nofconvrep=0;
@@ -1275,6 +1288,7 @@ inipar::inipar (const inipar & p)
   save_sps_file=p.save_sps_file;
   save_cvg_file=p.save_cvg_file;
   save_top_file=p.save_top_file;
+  save_meV_files=p.save_meV_files;
   nofthreads=p.nofthreads;
 }
 

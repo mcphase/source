@@ -70,42 +70,91 @@ void checkini(inipar & ini)
 // here the free energy is calculated for a given (initial) spinconfiguration
 // using the meanfield algorithm / Monte Carlo 
 
-double evalfe(double & U,double & Eelastic,Vector & sigma,spincf & sps,mfcf & mf,inipar & ini, par & inputpars,double & T, Vector * lnzi, Vector * ui)
+double evalfe(double & U,double & Eelastic,Vector & sigma,spincf & sps,mfcf & mf,inipar & ini, par & inputpars,double & T, Vector * lnzi, Vector * ui, physproperties * physprop=NULL)
 // calculate free energy fe and energy u
 { Vector d1(1,inputpars.cs.nofcomponents),meanfield(1,inputpars.cs.nofcomponents);
-int i,j,k,l,m1,s;double fe;
+int i,j,k,l,alp,s;double fe;
  fe=0;U=0; // initialize fe and u
+if(physprop!=NULL)
+{(*physprop).Hs=0;
+ (*physprop).Fs=0;
+ (*physprop).Ecorrs=0;
+ (*physprop).Ecorrsa*=0;
+ (*physprop).E2ion=0;
+ 
+/*
+Vector Hs;  //  energy expectation values of  single ion Hamiltonian <H(s)>  
+            // i.e. vector 1-nofatoms: energy expectation values without mean field energy, 
+           // i.e. us+sum_{\alpha=1,..,nofcomponents} H^s_{\alpha}*<I^s_{\alpha}>,
+           //  (us = U returned by Icalc)
+Vector Fs;  //  free energy of  single ion Hamiltonian <H(s)>  
+            // i.e. vector 1-nofatoms: free energy for single ion without mean field energy, 
+           // i.e. -kTlnzs+sum_{\alpha=1,..,nofcomponents} H^s_{\alpha}*<I^s_{\alpha}>
+           //   =-kTlnzs+2E_{corr}^s,
+           //  (lnzs is lnz returned by Icalc)
+Vector Ecorrs; // correction term 0.5* sum_{\alpha=1,..,nofcomponents} H^s_{\alpha}*<I^s_{\alpha}>         
+Matrix Ecorrsa; // individual corrections for each component, i.e. 0.5* H^s_{\alpha}*<I^s_{\alpha}> 
+double E2ion; // energy of bilinear interactions from table in mcphas.j
+                 // =-sum_s Ecorrs(s)
+*/
+
+
+}
+
 for (i=1;i<=sps.na();++i){for (j=1;j<=sps.nb();++j){for (k=1;k<=sps.nc();++k)
 {s=sps.in(i,j,k);
  for(l=1;l<=inputpars.cs.nofatoms;++l)
  {fe-=KB*T*lnzi[s][l];// sum up contributions from each ion
   if(T==0)fe+=lnzi[s][l]; // for MC just sum lnzi
   U+=ui[s][l];
+  if(physprop!=NULL){(*physprop).Hs(l)+=ui[s][l];(*physprop).Fs(l)-=KB*T*lnzi[s][l];}
+  
 // correction term
-  for(m1=1;m1<=inputpars.cs.nofcomponents;++m1)
-   {d1[m1]=sps.m(i,j,k)[inputpars.cs.nofcomponents*(l-1)+m1];
-  meanfield[m1]=mf.mf(i,j,k)[inputpars.cs.nofcomponents*(l-1)+m1];}
+  for(alp=1;alp<=inputpars.cs.nofcomponents;++alp)
+   {d1[alp]=sps.m(i,j,k)[inputpars.cs.nofcomponents*(l-1)+alp];
+  meanfield[alp]=mf.mf(i,j,k)[inputpars.cs.nofcomponents*(l-1)+alp];
+   if(physprop!=NULL){(*physprop).Ecorrsa(l,alp)+=0.5*d1[alp]*meanfield[alp];
+                     }
+   }
  
 // add correction term
   fe+=0.5*(meanfield*d1);
   U+=0.5*(meanfield*d1);
 //if(l==6)fprintf(stdout,"ui(%i,%i)=%12.12g + corr= %12.12g \n",s,l,ui[s][l],ui[s][l]+0.5*(meanfield*d1));
  // printf ("Hi=%g Hj=%g Hk=%g ma=%g mb=%g mc=%g \n", meanfield[1], meanfield[2], meanfield[3], d1[1], d1[2], d1[3]);
- }
-}}}
+ } // l
+}}} // ijk
+// add correction term o Hs and Es to get single ion energy without bilinear contribution
+if(physprop!=NULL){(*physprop).Ecorrsa/=(double)sps.n();(*physprop).Hs/=(double)sps.n();(*physprop).Fs/=(double)sps.n();
+  for(l=1;l<=inputpars.cs.nofatoms;++l){
+   for(alp=1;alp<=inputpars.cs.nofcomponents;++alp)(*physprop).Ecorrs(l)+=(*physprop).Ecorrsa(l,alp);
+         (*physprop).Hs(l)+=2*(*physprop).Ecorrs(l);
+         (*physprop).Fs(l)+=2*(*physprop).Ecorrs(l);
+         (*physprop).E2ion-=(*physprop).Ecorrs(l);
+                                       }
+                  }
+
 fe/=(double)sps.n(); //normalise to primitiv crystal unit cell
-U/=(double)sps.n();//fprintf(stdout,"fe=%g\n",fe);
-if(ini.doeps){Eelastic=0.5*sps.epsilon*inputpars.Cel*sps.epsilon;
-              fe+=Eelastic;U+=Eelastic; // add elastic energy 
-              fe-=0.5*sps.epsilon*mf.epsmf;
-              U-=0.5*sps.epsilon*mf.epsmf; // re-correct magnetoelastic energy
-                //  (was included in correction term above but should be fully considered)
-              fe-=sps.epsilon*sigma;
-              U-=sps.epsilon*sigma;}  //add strain energy 
+U/=(double)sps.n();//fprintf(stdout,"hello fe=%g\n",fe);
+if(ini.doeps){Eelastic=0.5*sps.epsilon*inputpars.Cel*sps.epsilon;// (Eelastic)
+              fe+=Eelastic;U+=Eelastic; // add elastic energy (1)
+              
+               // re-correct magnetoelastic energy
+               //  (was included in correction term (Eelastic (1)) but should be fully considered)
+               fe-=0.5*sps.epsilon*mf.epsmf;
+               U-=0.5*sps.epsilon*mf.epsmf; 
+
+               // add external stress energy
+               fe-=sps.epsilon*sigma;
+               U-=sps.epsilon*sigma;
+
+
+              }  //add strain energy 
 
 fe/=sps.nofatoms; //normalise to meV/ion (ion=subsystem)
 U/=sps.nofatoms;
 Eelastic/=sps.nofatoms;
+if(physprop!=NULL){(*physprop).E2ion/=sps.nofatoms;}
 return fe;
  }
 
@@ -1311,7 +1360,34 @@ delete [] states;
 // ***************************************************************************
 else
 {// calculate free energy 
-fe=evalfe(U,Eelastic,sigma,sps,mf,ini,inputpars, T,lnzi,ui);
+// if user wishes, store individual contributions in physprop
+if(ini.save_meV_files==1)
+{ fe=evalfe(U,Eelastic,sigma,sps,mf,ini,inputpars, T,lnzi,ui,physprops);
+  if(physprops!=NULL){(*physprops).Gs=0;
+                      (*physprops).Gsa*=0;
+                      (*physprops).G=0;
+/*Vector Gs;  // vector 1-nofatoms: magnetoelastic or mixing energies of displacement and strain
+               // i.e. G(s)=sum_{a=1}^{nofcomponents}  Gsa(a)
+Matrix Gsa; // individual contribution to Gs: i.e. Gsa=-sum_{d=1,...,6}eps_d G^{da}<I^s_a>               
+double G; // magnetoelastic(magnetic electorns)+Gmixing(phonons) energy= sum_s G(s)
+*/
+
+       Vector eG(1,inputpars.cs.nofcomponents*inputpars.cs.nofatoms);eG=sps.epsilon*GG;
+                      
+for(l=1;l<=inputpars.cs.nofatoms;++l)
+ {for(int alp=1;alp<=inputpars.cs.nofcomponents;++alp)
+  {for (i=1;i<=sps.na();++i)for(j=1;j<=sps.nb();++j)for(k=1;k<=sps.nc();++k)
+   {(*physprops).Gsa(l,alp)-=eG((l-1)*inputpars.cs.nofcomponents+alp)*sps.m(i,j,k)((l-1)*inputpars.cs.nofcomponents+alp);
+   } 
+    (*physprops).Gsa(l,alp)/=(double)sps.n();
+    (*physprops).Gs(l)+=(*physprops).Gsa(l,alp);            
+   }   
+  (*physprops).G+=(*physprops).Gs(l)/inputpars.cs.nofatoms;               
+ }
+ }
+} else
+{fe=evalfe(U,Eelastic,sigma,sps,mf,ini,inputpars, T,lnzi,ui);
+}
 }
 if(physprops!=NULL)(*physprops).Hint=Hint; // if physprops are given set (in case of dmag=1 refined)
                                            // internal field Hint

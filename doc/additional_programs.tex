@@ -415,6 +415,10 @@ springs $c_T$.
                Omit filename to create a sample file with
               longitudinal springs calculated according to $C_L(ij)=25 \exp(-0.1*r^2_{ij}/\AA^2)$~N/m.
 	      Output: file {\prg makenn.Cel} is created containing just the elastic constants.
+\item[option -q ]   calculate electrostratic quadrupolar interaction between a rare earth ions
+              of the same type (no other atoms allowed in this case). 
+              The Stevens factor ALPHA and the radial matrix element R2
+              must be defined in the sipf file. For formulas refer to appendix~\ref{cq}.
 
 \item[option {\prg  option -cfph [screeningfile.r] [-r]}]
               calculate crystal field phonon interaction: {\prg mcphas.j} lists 

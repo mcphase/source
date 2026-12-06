@@ -6,7 +6,7 @@
  // *************************************************************************
  
 //constructor
-physproperties::physproperties (int & nofspincorrs,int & maxnofhkli,cryststruct & csin)
+/*physproperties::physproperties (int & nofspincorrs,int & maxnofhkli,cryststruct & csin)
 {washere=0;
  int i;
  nofspincorr=nofspincorrs;
@@ -35,10 +35,78 @@ nofmaxspinschangeDiv=0;
  CollaxisAndIndex=Vector(1,3); // Vector indicating magnitude of collinearity (0-1) and direction
  ChiralityMagnitude=0; // chirality 0-1
 
+}*/
+physproperties::physproperties(int& nofspincorrs,
+                               int& maxnofhkli,
+                               cryststruct& csin)
+    : washere(0),
+      nofspincorr(nofspincorrs),
+      cs(csin),
+      j(0),
+      x(0.0f),
+      y(0.0f),
+      T(0.0),
+      Hint(1, HEXT_DIMENSION),
+      cv(0.0),
+      m(1, 3),
+      mabc(1, 3),
+      Pel(1, 3),
+      Pelabc(1, 3),
+      Pel0(1, 3),
+      Pelabc0(1, 3),
+      totalJ(1, cs.nofcomponents),
+      cel(1, 6, 1, 6),
+      chi(1, 3, 1, 3),
+      fe(0.0),
+      u(0.0),
+      Eelastic(0.0),
+      E2ion(0.0),
+      G(0.0),
+      Hs(1, cs.nofatoms),
+      Fs(1, cs.nofatoms),
+      Ecorrs(1, cs.nofatoms),
+      Ecorrsa(1, cs.nofatoms,1,cs.nofcomponents),
+      Gs(1, cs.nofatoms),
+      Gsa(1, cs.nofatoms,1,cs.nofcomponents),
+      nofrepeats(0),
+      noffecalccalls(0),
+      nofmaxloopDiv(0),
+      nofmaxspinschangeDiv(0),
+      jj(nullptr),
+      hkli(nullptr),
+      maxnofhkls(maxnofhkli),
+      nofhkls(0),
+      sps(1, 1, 1, cs.nofatoms, cs.nofcomponents),
+      mf(1, 1, 1, cs.nofatoms, cs.nofcomponents),
+      squareUp(0.0),
+      CollaxisAndIndex(1, 3),
+      ChiralityMagnitude(0.0)
+{
+    // Allocate and initialize jj and hkli here.
+
+const std::size_t jjCount = static_cast<std::size_t>(nofspincorrs) + 1;
+const std::size_t hkliCount = static_cast<std::size_t>(maxnofhkli) + 1;
+
+
+std::unique_ptr<Vector[]> newJj(new Vector[jjCount]);
+for (std::size_t i = 0; i < jjCount; ++i) {
+    newJj[i] = Vector(1, cs.nofcomponents * cs.nofcomponents * cs.nofatoms);
 }
 
+std::unique_ptr<Vector[]> newHkli(new Vector[hkliCount]);
+for (std::size_t i = 0; i < hkliCount; ++i) {
+    newHkli[i] = Vector(1, 10);
+}
+
+jj = newJj.release();
+hkli = newHkli.release();
+
+
+}
+
+
 //kopier-konstruktor
-physproperties::physproperties (const physproperties & p)
+/* physproperties::physproperties (const physproperties & p)
 {int i;
   x=p.x;y=p.y;
   j=p.j;
@@ -84,7 +152,104 @@ physproperties::physproperties (const physproperties & p)
     {jj[i]=p.jj[i];}
  for(i=1;i<=nofhkls;++i)
     {hkli[i]=p.hkli[i];} 
- }
+ }*/
+
+
+
+
+
+physproperties::physproperties(const physproperties& p)
+    : washere(p.washere),
+      nofspincorr(p.nofspincorr),
+      cs(p.cs),
+      j(p.j),
+      x(p.x),
+      y(p.y),
+      T(p.T),
+
+      Hint(),
+      cv(p.cv),
+      m(),
+      mabc(),
+      Pel(),
+      Pelabc(),
+      Pel0(),
+      Pelabc0(),
+      totalJ(),
+
+      cel(),
+      chi(),
+
+      fe(p.fe),
+      u(p.u),
+      Eelastic(p.Eelastic),
+      E2ion(p.E2ion),
+      G(p.G),
+
+      Hs(),
+      Fs(),
+      Ecorrs(),
+      Ecorrsa(),
+      Gs(),
+      Gsa(),
+
+      nofrepeats(p.nofrepeats),
+      noffecalccalls(p.noffecalccalls),
+      nofmaxloopDiv(p.nofmaxloopDiv),
+      nofmaxspinschangeDiv(p.nofmaxspinschangeDiv),
+
+      jj(nullptr),
+      hkli(nullptr),
+      maxnofhkls(p.maxnofhkls),
+      nofhkls(p.nofhkls),
+
+      sps(p.sps),
+      mf(p.mf),
+
+      squareUp(p.squareUp),
+      CollaxisAndIndex(),
+      ChiralityMagnitude(p.ChiralityMagnitude)
+{
+    // Use assignment from a bound source to get independent storage.
+    Hint = p.Hint;
+    m = p.m;
+    mabc = p.mabc;
+    Pel = p.Pel;
+    Pelabc = p.Pelabc;
+    Pel0 = p.Pel0;
+    Pelabc0 = p.Pelabc0;
+    totalJ = p.totalJ;
+
+    Hs = p.Hs;
+    Fs = p.Fs;
+    Ecorrs = p.Ecorrs;
+    Gs = p.Gs;
+    CollaxisAndIndex = p.CollaxisAndIndex;
+
+    // Matrix assignment copies elements when the destination is empty
+    // and the source is bound.
+    cel = p.cel;
+    chi = p.chi;
+    Ecorrsa = p.Ecorrsa;
+    Gsa = p.Gsa;
+
+    const std::size_t jjCount =
+        static_cast<std::size_t>(nofspincorr) + 1;
+    const std::size_t hkliCount =
+        static_cast<std::size_t>(maxnofhkls) + 1;
+
+    std::unique_ptr<Vector[]> newJj(new Vector[jjCount]);
+    for (std::size_t i = 0; i < jjCount; ++i)
+        newJj[i] = p.jj[i];
+
+    std::unique_ptr<Vector[]> newHkli(new Vector[hkliCount]);
+    for (std::size_t i = 0; i < hkliCount; ++i)
+        newHkli[i] = p.hkli[i];
+
+    jj = newJj.release();
+    hkli = newHkli.release();
+}
+
 
 
 //destruktor
@@ -588,7 +753,7 @@ if(ini.save_top_file==1)
   fclose(fout);
    }
  fout = fopen_errchk (outfilename,"a");
-   if (ini.verbose==1)printf(" .... saving convergence information in %s\n",outfilename);
+   if (ini.verbose==1)printf(" .... saving topological information in %s\n",outfilename);
    ini.print_usrdefcols(fout,x,y,T,Hint,inputpars.cs.abc,M,P,false);
    
   double collinearity = Norm(CollaxisAndIndex);
@@ -598,7 +763,170 @@ if(ini.save_top_file==1)
                 CollaxisAndIndex(3) / collinearity);   
    fclose(fout);
   }
+//---------------------------------------mcphas.meV--------------------------------------------------  
+errno = 0;
+ strcpy(outfilename+10+strlen(prefix),"mcphas.meV");
+if (washere==0&&filemode[0]!='a')unlink(outfilename);  // delete all files from previous runs 
+if(ini.save_meV_files==1)
+ {if (ini.verbose==1)printf("saving %s- energy contributions\n",outfilename);
+  if (washere==0)
+  {  fout = fopen_errchk (outfilename,filemode);
+   fprintf(fout, "#output file of program %s ",MCPHASVERSION);
+   curtime=time(NULL);loctime=localtime(&curtime);fputs (asctime(loctime),fout);
+   fprintf(fout,"#!<--mcphas.mcphas.meV-->\n");
+   fprintf(fout,"#*********************************************************\n");
+   fprintf(fout,"# mcphas - program to calculate static magnetic properties\n");
+   fprintf(fout,"# reference: M. Rotter JMMM 272-276 (2004) 481\n");
+   fprintf(fout,"#**********************************************************\n");
+   fprintf(fout,"# Contributions to the energy\n");
+   fprintf(fout,"#<H(s)> ion averaged energy expectation values of  single ion Hamiltonian H(s)   \n");
+   fprintf(fout,"# <F(s)> ion averaged free energy of  single ion Hamiltonian H(s)  \n");
+   fprintf(fout,"# E2ion is the total 2-ion interaction energy \n");
+   fprintf(fout,"# E2iona(Ia) is the contritution of operator Ia to the 2ion interaction energy\n");
+   fprintf(fout,"# i.e. E2ion=sum_a E2iona(Ia) \n");
+   str[0]='\0';
+   snprintf(str+strlen(str),MAXNOFCHARINLINE-strlen(str), 
+         "fe <F(s)>  U  <H(s)>  E2ion E2iona(I1) E2iona(I2) ... E2iona(I%i)(meV/atom) ",nofcomponents());
+   ini.print_usrdefcolhead(fout,str);
+  fclose(fout);
+   }
+ fout = fopen_errchk (outfilename,"a");
+   if (ini.verbose==1)printf(" .... saving energy contributions  in %s\n",outfilename);
+   ini.print_usrdefcols(fout,x,y,T,Hint,inputpars.cs.abc,M,P,false);
+   
+  fprintf(fout,"%g %g %g %g %g",fe,Sum(Hs)/nofatoms(),u,Sum(Fs)/nofatoms(),E2ion);  
+   for(int a=1;a<=nofcomponents();++a) {double res=0;for(int s=1;s<=nofatoms();++s)res-=Ecorrsa(s,a);
+  fprintf(fout," %g",res/nofatoms()); 
+  }
+fprintf(fout,"\n");
+   fclose(fout);
+  }
+//---------------------------------------mcphas.G.meV--------------------------------------------------  
+errno = 0;
+ strcpy(outfilename+10+strlen(prefix),"mcphas.G.meV");
+if (washere==0&&filemode[0]!='a')unlink(outfilename);  // delete all files from previous runs 
+if(ini.save_meV_files==1&&ini.doeps)
+ {if (ini.verbose==1)printf("saving %s- energy contributions\n",outfilename);
+  if (washere==0)
+  {  fout = fopen_errchk (outfilename,filemode);
+   fprintf(fout, "#output file of program %s ",MCPHASVERSION);
+   curtime=time(NULL);loctime=localtime(&curtime);fputs (asctime(loctime),fout);
+   fprintf(fout,"#!<--mcphas.mcphas.G.meV-->\n");
+   fprintf(fout,"#*********************************************************\n");
+   fprintf(fout,"# mcphas - program to calculate static magnetic properties\n");
+   fprintf(fout,"# reference: M. Rotter JMMM 272-276 (2004) 481\n");
+   fprintf(fout,"#**********************************************************\n");
+   fprintf(fout,"# Contributions to the magnetoelastic energy and phonon mixing term \n");
+   fprintf(fout,"# G is the sum of magnetoelastic energy and phonon mixing term \n");
+   fprintf(fout,"# G=sum_a Ga where Ga are the contributions of the individual opreators <Ia> \n");
+   str[0]='\0';
+   snprintf(str+strlen(str),MAXNOFCHARINLINE-strlen(str), 
+         "G Ga(I1) Ga(I2) ... Ga(I%i)(meV/atom) ",nofcomponents());
+   ini.print_usrdefcolhead(fout,str);
+  fclose(fout);
+   }
+ fout = fopen_errchk (outfilename,"a");
+   if (ini.verbose==1)printf(" .... saving energy contributions  in %s\n",outfilename);
+   ini.print_usrdefcols(fout,x,y,T,Hint,inputpars.cs.abc,M,P,false);
+   
+  fprintf(fout,"%g",G);  
+   for(int a=1;a<=nofcomponents();++a) {double res=0;for(int s=1;s<=nofatoms();++s)res+=Gsa(s,a);
+  fprintf(fout," %g",res/nofatoms()); 
+  }
+fprintf(fout,"\n");
+   fclose(fout);
+  }
 
+//---------------------------------------*sipf.meV--------------------------------------------------  
+errno = 0;
+for(int s=1;s<=nofatoms();++s){
+ snprintf(outfilename+10+strlen(prefix),MAXNOFCHARINLINE,"%s%s",(*inputpars.jjj[s]).sipffilename,".meV");
+ // if sipffilename contains path (e.g. "./" or "./../")
+// do some substitutions to avoid opening error
+char * pchr; pchr=strstr(outfilename+10+strlen(prefix),"/");
+ while(pchr!=0){memcpy(pchr,"I",1);pchr=strstr(outfilename+10+strlen(prefix),"/");}
+pchr=strstr(outfilename+10+strlen(prefix),"\\");
+ while(pchr!=0){memcpy(pchr,"I",1);pchr=strstr(outfilename+10+strlen(prefix),"\\");}
+ 
+
+if (washere==0&&filemode[0]!='a')unlink(outfilename);  // delete all files from previous runs 
+if(ini.save_meV_files==1)
+ {if (ini.verbose==1)printf("saving atom %s- energy contributions\n",outfilename);
+  if (washere==0)
+  {  fout = fopen_errchk (outfilename,filemode);
+   fprintf(fout, "#output file of program %s ",MCPHASVERSION);
+   curtime=time(NULL);loctime=localtime(&curtime);fputs (asctime(loctime),fout);
+   fprintf(fout,"#!<--mcphas.sipf.meV-->\n");
+   fprintf(fout,"#*********************************************************\n");
+   fprintf(fout,"# mcphas - program to calculate static magnetic properties\n");
+   fprintf(fout,"# reference: M. Rotter JMMM 272-276 (2004) 481\n");
+   fprintf(fout,"#**********************************************************\n");
+   fprintf(fout,"# Contributions to the energy (averaged over supercell)\n");
+   fprintf(fout,"#<Hs> energy expectation values of  single ion Hamiltonian H(s), i.e.   \n");
+   fprintf(fout,"#     <Hs>=U_s+sum_{alpha=1,..,nofcomponents} H^s_{alpha}*<I^s_{alpha}> \n");
+   fprintf(fout,"#     with H^s_{alpha} .... mean field component alpha at site s  \n");
+   fprintf(fout,"# Fs ifree energy of  single ion Hamiltonian H(s), i.e.  \n");
+   fprintf(fout,"#     Fs=-kTlnz_s+sum_{alpha=1,..,nofcomponents} H^s_{alpha}*<I^s_{alpha}> \n");
+   fprintf(fout,"# E2ion is the total contribution of atom to 2ion interaction energy \n");
+   str[0]='\0';
+   snprintf(str+strlen(str),MAXNOFCHARINLINE-strlen(str), 
+         "Fs  <Hs> E2ion E2ion(I1) E2ion(I2)... E2ion(%i)(meV/atom)",nofcomponents());
+   ini.print_usrdefcolhead(fout,str);
+  fclose(fout);
+   }
+ fout = fopen_errchk (outfilename,"a");
+   if (ini.verbose==1)printf(" .... saving ion energy contribution in %s\n",outfilename);
+   ini.print_usrdefcols(fout,x,y,T,Hint,inputpars.cs.abc,M,P,false);
+   
+  fprintf(fout,"%g %g %g ",Fs(s),Hs(s),-Ecorrs(s));  
+  for(int a=1;a<=nofcomponents();++a) fprintf(fout," %g",-Ecorrsa(s,a));
+fprintf(fout,"\n");
+   fclose(fout);
+  }
+}
+//---------------------------------------*sipf.G.meV--------------------------------------------------  
+errno = 0;
+for(int s=1;s<=nofatoms();++s){
+ snprintf(outfilename+10+strlen(prefix),MAXNOFCHARINLINE,"%s%s",(*inputpars.jjj[s]).sipffilename,".G.meV");
+// if sipffilename contains path (e.g. "./" or "./../")
+// do some substitutions to avoid opening error
+char * pchr; pchr=strstr(outfilename+10+strlen(prefix),"/");
+ while(pchr!=0){memcpy(pchr,"I",1);pchr=strstr(outfilename+10+strlen(prefix),"/");}
+pchr=strstr(outfilename+10+strlen(prefix),"\\");
+ while(pchr!=0){memcpy(pchr,"I",1);pchr=strstr(outfilename+10+strlen(prefix),"\\");}
+
+if (washere==0&&filemode[0]!='a')unlink(outfilename);  // delete all files from previous runs 
+if(ini.save_meV_files==1&&ini.doeps)
+ {if (ini.verbose==1)printf("saving atom %s- energy contributions\n",outfilename);
+  if (washere==0)
+  {  fout = fopen_errchk (outfilename,filemode);
+   fprintf(fout, "#output file of program %s ",MCPHASVERSION);
+   curtime=time(NULL);loctime=localtime(&curtime);fputs (asctime(loctime),fout);
+   fprintf(fout,"#!<--mcphas.sipf.G.meV-->\n");
+   fprintf(fout,"#*********************************************************\n");
+   fprintf(fout,"# mcphas - program to calculate static magnetic properties\n");
+   fprintf(fout,"# reference: M. Rotter JMMM 272-276 (2004) 481\n");
+   fprintf(fout,"#**********************************************************\n");
+   fprintf(fout,"# Contributions to the magnetoelastic energy / phonon mixing term  (averaged over supercell)\n");
+   fprintf(fout,"# Gs total contribution to magnetoelastic energy / phonon mixing term \n");
+   fprintf(fout,"# Gsa contribution of each operator Ia to magnetoelastic energy / phonon mixing term,. i.e. G(s)=sum_{a=1}^{nofcomponents}  Gsa\n");
+
+   str[0]='\0';
+   snprintf(str+strlen(str),MAXNOFCHARINLINE-strlen(str), 
+         "Gs Gsa(I1) Gsa(I2)... Gsa(%i)(meV/atom)",nofcomponents());
+   ini.print_usrdefcolhead(fout,str);
+  fclose(fout);
+   }
+ fout = fopen_errchk (outfilename,"a");
+   if (ini.verbose==1)printf(" .... saving ion energy contribution in %s\n",outfilename);
+   ini.print_usrdefcols(fout,x,y,T,Hint,inputpars.cs.abc,M,P,false);
+   
+  fprintf(fout,"%g ",Gs(s));  
+  for(int a=1;a<=nofcomponents();++a) fprintf(fout," %g",Gsa(s,a));
+fprintf(fout,"\n");
+   fclose(fout);
+  }
+}
 //-----------------------------------mcphas.cel ----------------------------------------------------  
 errno = 0;  
   strcpy(outfilename,"./results/");strcpy(outfilename+10,prefix);
@@ -1051,6 +1379,93 @@ found=0;while(found==0){
   CollaxisAndIndex(1)=nn[12];
   CollaxisAndIndex(1)=nn[13];
    }
+//-----------------------------------------mcphas.meV------------------------------------------------  
+  errno = 0; 
+if(ini.save_meV_files==1){
+  strcpy(infilename,"./results/");strcpy(infilename+10,readprefix);
+  strcpy(infilename+10+strlen(readprefix),"mcphas.meV");
+    if (ini.verbose==1)printf("reading %s\n",infilename);
+  fin = fopen_errchk (infilename,"r");
+found=0;while(found==0){ 
+ while (feof(fin)==0&&0==inputline(fin,nn)){}  // if yes -> input them
+   if (feof(fin)!=0) {fclose(fin);return 1;}
+   found=ini.checkTH(nn,T,Hint,inputpars.cs.abc,M,P);
+     }
+   fclose(fin);
+ // here enter the energies to be read ...
+   E2ion=nn[12];
+   }
+
+//---------------------------------------mcphas.G.meV--------------------------------------------------  
+ errno = 0; 
+if(ini.save_meV_files==1&&ini.doeps){
+  strcpy(infilename,"./results/");strcpy(infilename+10,readprefix);
+  strcpy(infilename+10+strlen(readprefix),"mcphas.G.meV");
+    if (ini.verbose==1)printf("reading %s\n",infilename);
+  fin = fopen_errchk (infilename,"r");
+found=0;while(found==0){ 
+ while (feof(fin)==0&&0==inputline(fin,nn)){}  // if yes -> input them
+   if (feof(fin)!=0) {fclose(fin);return 1;}
+   found=ini.checkTH(nn,T,Hint,inputpars.cs.abc,M,P);
+     }
+   fclose(fin);
+ // here enter the energies to be read ...
+   G=nn[8];
+   }
+
+//---------------------------------------*sipf.meV--------------------------------------------------  
+errno = 0; 
+if(ini.save_meV_files==1){for(int s=1;s<=nofatoms();++s){
+  strcpy(infilename,"./results/");strcpy(infilename+10,readprefix);
+snprintf(infilename+10+strlen(readprefix),MAXNOFCHARINLINE,"%s%s",(*inputpars.jjj[s]).sipffilename,".meV");
+// if sipffilename contains path (e.g. "./" or "./../")
+// do some substitutions to avoid opening error
+char * pchr; pchr=strstr(infilename+10+strlen(readprefix),"/");
+ while(pchr!=0){memcpy(pchr,"I",1);pchr=strstr(infilename+10+strlen(readprefix),"/");}
+pchr=strstr(infilename+10+strlen(readprefix),"\\");
+ while(pchr!=0){memcpy(pchr,"I",1);pchr=strstr(infilename+10+strlen(readprefix),"\\");}
+  
+   if (ini.verbose==1)printf("reading %s\n",infilename);
+  fin = fopen_errchk (infilename,"r");
+found=0;while(found==0){ 
+ while (feof(fin)==0&&0==inputline(fin,nn)){}  // if yes -> input them
+   if (feof(fin)!=0) {fclose(fin);return 1;}
+   found=ini.checkTH(nn,T,Hint,inputpars.cs.abc,M,P);
+     }
+   fclose(fin);
+ // here enter the energies to be read ...
+   Fs(s)=nn[8];
+   Hs(s)=nn[9];
+  for(int a=1;a<=nofcomponents();++a)Ecorrsa(s,a)=-nn[9+a];
+   }
+}
+
+//---------------------------------------*sipf.G.meV--------------------------------------------------  
+errno = 0; 
+if(ini.save_meV_files==1&&ini.doeps){for(int s=1;s<=nofatoms();++s){
+  strcpy(infilename,"./results/");strcpy(infilename+10,readprefix);
+snprintf(infilename+10+strlen(readprefix),MAXNOFCHARINLINE,"%s%s",(*inputpars.jjj[s]).sipffilename,".G.meV");
+// if sipffilename contains path (e.g. "./" or "./../")
+// do some substitutions to avoid opening error
+char * pchr; pchr=strstr(infilename+10+strlen(readprefix),"/");
+ while(pchr!=0){memcpy(pchr,"I",1);pchr=strstr(infilename+10+strlen(readprefix),"/");}
+pchr=strstr(infilename+10+strlen(readprefix),"\\");
+ while(pchr!=0){memcpy(pchr,"I",1);pchr=strstr(infilename+10+strlen(readprefix),"\\");}
+    if (ini.verbose==1)printf("reading %s\n",infilename);
+  fin = fopen_errchk (infilename,"r");
+found=0;while(found==0){ 
+ while (feof(fin)==0&&0==inputline(fin,nn)){}  // if yes -> input them
+   if (feof(fin)!=0) {fclose(fin);return 1;}
+   found=ini.checkTH(nn,T,Hint,inputpars.cs.abc,M,P);
+     }
+   fclose(fin);
+ // here enter the energies to be read ...
+   Fs(s)=nn[8];
+   Hs(s)=nn[9];
+  for(int a=1;a<=nofcomponents();++a)Gsa(s,a)=nn[9+a];
+   }
+}
+
 //-----------------------------------------mcphas.cvg------------------------------------------------  
   errno = 0; 
 if(ini.save_cvg_file==1){
@@ -1066,7 +1481,7 @@ if(ini.save_cvg_file==1){
    fclose(fin);
  
    nofrepeats=nn[9];noffecalccalls=nn[10];
-   nofmaxloopDiv==nn[11];nofmaxspinschangeDiv==nn[12];
+   nofmaxloopDiv=nn[11];nofmaxspinschangeDiv=nn[12];
    }
 
 //-----------------------------------------------------------------------------------------  

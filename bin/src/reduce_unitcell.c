@@ -54,9 +54,9 @@ void getU(double & U,Vector & Happ,double & T, inipar & ini,par & p,qvectors & t
  float rr=fmodf(ini.repeat-0.00001,1.0);
           double maxstamf=ini.maxstamf;int rep;
           int maxnofmfloops=ini.maxnofmfloops;
-          double maxspinchange=ini.maxspinchange;
+          double maxspinchange=ini.maxspinchange;float x=0,y=0;
           for(rep=0;rep<=floor(ini.repeat)&&j>0;++rep)
-          {j=htcalc(Happ,T,ini,p,testqs,testspins,physprop,0);
+          {j=htcalc(x,y,Happ,T,ini,p,testqs,testspins,physprop,0);
            // returns j=0 if successfull
  //  --> if no spinconfiguration has been found at ht point
  // returns j=1 if recalculation of fe yields too different value
