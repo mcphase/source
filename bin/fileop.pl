@@ -14,8 +14,8 @@ GetOptions(
 my $formula = shift @ARGV;
 my @files = @ARGV;
 
-my @row_range = parse_range($rows_arg, '--rows');
-my @columns  = parse_columns($cols_arg);
+my $selected_rows = parse_selection($rows_arg, '--rows');
+my $selected_cols = parse_selection($cols_arg, '--cols');
 
 validate_formula($formula, scalar @files);
 
@@ -24,74 +24,98 @@ my @comments;
 
 for my $i (0 .. $#files) {
     my $comments_ref = $i == 0 ? \@comments : undef;
-    push @matrices, read_matrix($files[$i], \@row_range, \@columns, $comments_ref);
+    push @matrices, read_matrix($files[$i], $comments_ref);
 }
-
-print @comments;
 
 my $nrows = @{$matrices[0]};
 my $ncols = @{$matrices[0][0]};
 
 for my $i (1 .. $#matrices) {
-    die "Selected dimensions differ: '$files[0]' is ${nrows}x${ncols}, "
-      . "'$files[$i]' is "
-      . scalar(@{$matrices[$i]}) . "x"
-      . (@{$matrices[$i]} ? scalar(@{$matrices[$i][0]}) : 0) . "\n"
-        unless @{$matrices[$i]} == $nrows
-            && @{$matrices[$i][0]} == $ncols;
+    die "Row count differs: '$files[0]' has $nrows data rows, "
+      . "'$files[$i]' has " . scalar(@{$matrices[$i]}) . "\n"
+        unless @{$matrices[$i]} == $nrows;
+
+    die "Column count differs: '$files[0]' has $ncols columns, "
+      . "'$files[$i]' has " . scalar(@{$matrices[$i][0]}) . "\n"
+        unless @{$matrices[$i][0]} == $ncols;
 }
 
-for my $r (0 .. $nrows - 1) {
-    for my $c (0 .. $ncols - 1) {
-        my @values = map { $_->[$r][$c] } @matrices;
-        my $result = calculate($formula, \@values);
-        print $c ? " " : "", $result;
-    }
-    print "\n";
+my @rows = $selected_rows ? @$selected_rows : (1 .. $nrows);
+my @cols = $selected_cols ? @$selected_cols : (1 .. $ncols);
+
+for my $r (@rows) {
+    die "--rows selects data row $r, but files have only $nrows data rows\n"
+        if $r > $nrows;
 }
+for my $c (@cols) {
+    die "--cols selects column $c, but files have only $ncols columns\n"
+        if $c > $ncols;
+}
+
+# Calculate the selected cells, leaving all other cells from file 1 unchanged.
+my @output = map { [@$_] } @{$matrices[0]};
+
+for my $r (@rows) {
+    for my $c (@cols) {
+        my @values = map { $_->[$r - 1][$c - 1] } @matrices;
+        $output[$r - 1][$c - 1] = calculate($formula, \@values);
+    }
+}
+
+print @comments;
+for my $row (@output) {
+    print join(" ", @$row), "\n";
+}
+
 
 sub usage {
     return <<'USAGE';
 Usage: fileop [--rows START:END] [--cols COL,COL,...] 'EXPRESSION' FILE1 FILE2 ...
 Example:
-  fileop --rows 2:10 --cols 1,3 'f1+cos(f2)-f3*f4' a.clc b.dat c.dat d.clc
+  fileop --rows 1,3,5 --cols 1:4,7 'f1+cos(f2)-f3*f4' a.clc b.dat c.dat d.clc
 
 Rows and columns are 1-based. Without options, all rows and columns are used.
+With rows/cols option only the specified rows/cols are calculated and unmodified
+rows and columns are taken from FILE1.
 USAGE
 }
 
-sub parse_range {
-    my ($arg, $name) = @_;
-    return () unless defined $arg;
+sub parse_selection {
+    my ($arg, $option) = @_;
+    return undef unless defined $arg;
 
-    $arg =~ /^(\d+):(\d+)$/
-        or die "$name must be written START:END\n";
+    my @selected;
+    for my $part (split /,/, $arg) {
+        if ($part =~ /^(\d+):(\d+)$/) {
+            my ($start, $end) = ($1, $2);
+            die "$option range must use positive indices with START <= END\n"
+                if $start < 1 || $end < $start;
+            push @selected, $start .. $end;
+        }
+        elsif ($part =~ /^\d+$/ && $part > 0) {
+            push @selected, 0 + $part;
+        }
+        else {
+            die "Invalid $option selection '$part'; use indices and ranges, "
+              . "e.g. 1,3:5,8\n";
+        }
+    }
 
-    my ($start, $end) = ($1, $2);
-    die "$name must use positive indices with START <= END\n"
-        if $start < 1 || $end < $start;
-
-    return ($start, $end);
+    # Drop duplicates, retaining the first occurrence.
+    my %seen;
+    @selected = grep { !$seen{$_}++ } @selected;
+    return \@selected;
 }
 
-sub parse_columns {
-    my ($arg) = @_;
-    return () unless defined $arg;
-
-    my @cols = split /,/, $arg;
-    die "--cols must be a comma-separated list of positive column numbers\n"
-        if !@cols || grep { !/^\d+$/ || $_ < 1 } @cols;
-
-    return @cols;
-}
 
 sub read_matrix {
-    my ($file, $row_range, $columns, $comments) = @_;
+    my ($file, $comments) = @_;
 
     open my $fh, '<', $file or die "Cannot read '$file': $!\n";
 
     my @matrix;
     my $line_no = 0;
+
     while (my $line = <$fh>) {
         ++$line_no;
 
@@ -99,46 +123,28 @@ sub read_matrix {
             push @$comments, $line if defined $comments;
             next;
         }
-        next if $line =~ /^\s*(?:#|$)/;
 
         my @fields = split ' ', $line;
+        die "No data in '$file' at line $line_no\n" unless @fields;
 
-        # If columns were specified, select them; otherwise use every field.
-        my @selected;
-        if (@$columns) {
-            for my $col (@$columns) {
-                die "Missing column $col in '$file' at data line $line_no\n"
-                    if $col > @fields;
-                push @selected, $fields[$col - 1];
-            }
-        } else {
-            @selected = @fields;
-        }
-
-        for my $value (@selected) {
-            die "Non-numeric value '$value' in '$file' at data line $line_no\n"
+        for my $value (@fields) {
+            die "Non-numeric value '$value' in '$file' at line $line_no\n"
                 unless is_number($value);
         }
 
-                if (@matrix && @selected != @{$matrix[0]}) {
-            die "Inconsistent column count in '$file' at data line $line_no\n";
+        if (@matrix && @fields != @{$matrix[0]}) {
+            die "Inconsistent column count in '$file' at line $line_no\n";
         }
 
-
-        push @matrix, \@selected;
+        push @matrix, \@fields;
     }
+
     close $fh or die "Error closing '$file': $!\n";
-
-    if (@$row_range) {
-        my ($start, $end) = @$row_range;
-        die "Requested row $end, but '$file' has only " . scalar(@matrix) . " data rows\n"
-            if $end > @matrix;
-        @matrix = @matrix[$start - 1 .. $end - 1];
-    }
-
     die "No numeric data rows found in '$file'\n" unless @matrix;
+
     return \@matrix;
 }
+
 
 sub is_number {
     return defined $_[0]
