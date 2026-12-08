@@ -31,7 +31,9 @@
 #endif
 
 #include <cstdlib>
-
+#include <cstdint>   // std::uint64_t, std::int64_t
+#include <cstddef>   // std::size_t
+#include <limits>    // std::numeric_limits
 //----------------------------------------------------------------------------//
 // error messages for vector and matrix functions
 //----------------------------------------------------------------------------//

@@ -1507,17 +1507,26 @@ a text window on screen.
  extracts a matrix from a datafile specified by a range of columns and lines.
 %script2html_end{extractmatrix} \end{description}
 %script2html_begin{factcol} \begin{description}
-\item [\prg factcol\index{factcol}\label{factcol} col{[ecolerr]} const file:]\item [\prg expcol\index{expcol} col const file:]\addcontentsline{toc}{subsubsection}{\prg factcol}
+\item [\prg factcol\index{factcol}\label{factcol} col{[ecolerr]} const file:]\addcontentsline{toc}{subsubsection}{\prg factcol}
  multiplies col with a constant in file,
 a error colmn may be given and is also multiplied by the absvalue of the constant.
 %script2html_end{factcol} \end{description}
 %script2html_begin{fform} \begin{description}
-\item [\prg fform\index{fform}\label{fform} col1 col2 format file:]\item [\prg expcol\index{expcol} col const file:]\addcontentsline{toc}{subsubsection}{\prg fform }
+\item [\prg fform\index{fform}\label{fform} col1 col2 format file:]\addcontentsline{toc}{subsubsection}{\prg fform }
  reformats numbers in col1 to col2 in file %%@
 with
              a number format given by format. Format is a number format string according
              to c conventions, for example 8.4f or 4.4g  ...             
 %script2html_end{fform} \end{description}
+
+%script2html_begin{fileop} \begin{description}
+\item [\prg fileop\index{fileop}\label{fileop} {[options]} 'f1+f2-cos(f3)' file1 file2 file3 ...:]\addcontentsline{toc}{subsubsection}{\prg fileop }
+ evaluates the expression $f1+f2-\cos(f3)$ for all numbers in the files (as a matrix), where f1 are the numbers
+from file 1, f2 the numbers from file 2 and so on. The result is output to stdout.
+The matrix can be restricted to take only specific rows and columns by the options
+\begin{verbatim}--rows 2:10 --cols 1,3 \end{verbatim}
+%script2html_end{fileop} \end{description}
+
 %script2html_begin{fillcol} \begin{description}
 \item [\prg fillcol  col expression *.*\index{fillcol}\label{fillcol}] \addcontentsline{toc}{subsubsection}{\prg fillcol} used to fill column with numbers in data file
 \begin{verbatim}

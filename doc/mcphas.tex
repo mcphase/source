@@ -806,7 +806,7 @@ curve(s).
 \label{magnetostrictiongraphic}
 \end{figure}
 
-\subsection{Output Files - {\prg mcphas.qvc,phs,sps,mf,fum,j1...,xyt,hkl,cvg,top} }\label{outputfiles}
+\subsection{Output Files - {\prg mcphas.qvc,phs,sps,mf,fum,j1...,xyt,hkl,cvg,top,meV} }\label{outputfiles}
  (in directory ./results/ after a simulation run) 
 
 
@@ -905,9 +905,22 @@ will have domains with moments parallel to $a$ and $b$. The program will generat
  \item [\prg mcphasc.hkl]    Fourier Transform of the $c$-component of the magnetic Moments. The single ion module function
     {\prg mcalc} is used to evaluate the magnetic moment on each site.
                            $h,k,l$ refer to the reciprocal lattice $\vec a^*,\vec b^*,\vec c^*$.
- \item [\prg mcphasc.cvg]   information about convergence of mean field loops.
- \item [\prg mcphasc.top]   information about the topology of the magnetic structure (details of the
+ \item [\prg mcphas.cvg]   information about convergence of mean field loops.
+ \item [\prg mcphas.top]   information about the topology of the magnetic structure (details of the
                             indices are describe in section~\ref{topology}.
+ \item [\prg mcphas.meV,\prg *.sipf.meV ] breakdown of the free energy f and energy u into various contributions
+                           e.g. single ion part $\rangle H_s \langle >$ corresponding to the first part in
+                          equation (\ref{generalH}) (which includes the crystal field and the Zeeman energy, or
+                         Einstein oscillator part of the lattice dynamics), 
+                         the two ion interaction energy $E_{2ion}$ - i.e.the second
+part in equation (\ref{generalH}) (which includes exchange energy, quadrupolar energy, classicald dipole interaction ...).
+                         A breakdown of the contributions of different ions to these energies is output in
+ {\prg *.sipf.meV}. 
+ \item [\prg mcphas.G.meV,\prg *.sipf.G.meV ] for option {\prg -doeps} Elastic energy and stress energy according to
+ equation (\ref{EelasticEstress})  and magnetoelastic / phonon mixing term
+ contributions according to equation (\ref{ME1}) - note: the crystal field phonon
+interaction is actually an interaction between the displacements of nuclei and the quadrupolar
+operators of magnetic electrons and contained in the energy $E_{2ion}$.          
                             \end{description} 
 
 

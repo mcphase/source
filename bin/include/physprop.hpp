@@ -38,6 +38,7 @@ Matrix cel,chi;
 double fe;
 double u; // free energy and mag energy per ion
 double Eelastic; // elastic energy per ion in meV
+double Estress; // external stress energy per ion in meV
 
 //needed  formcphas.meV files
 double E2ion; // energy of bilinear interactions from table in mcphas.j

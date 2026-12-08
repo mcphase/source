@@ -60,6 +60,7 @@ physproperties::physproperties(int& nofspincorrs,
       fe(0.0),
       u(0.0),
       Eelastic(0.0),
+      Estress(0.0),
       E2ion(0.0),
       G(0.0),
       Hs(1, cs.nofatoms),
@@ -127,7 +128,7 @@ hkli = newHkli.release();
   Pel0=p.Pel0;Pelabc0=p.Pelabc0;
   m=p.m;mabc=p.mabc;
   nofhkls=p.nofhkls;
-  u=p.u;fe=p.fe;Eelastic=p.Eelastic;
+  u=p.u;fe=p.fe;Eelastic=p.Eelastic;Estress=p.Estress;
   washere=p.washere;
   nofrepeats=p.nofrepeats;
  noffecalccalls=p.noffecalccalls;
@@ -183,6 +184,7 @@ physproperties::physproperties(const physproperties& p)
       fe(p.fe),
       u(p.u),
       Eelastic(p.Eelastic),
+      Estress(p.Estress),
       E2ion(p.E2ion),
       G(p.G),
 
@@ -821,7 +823,7 @@ if(ini.save_meV_files==1&&ini.doeps)
    fprintf(fout,"# G=sum_a Ga where Ga are the contributions of the individual opreators <Ia> \n");
    str[0]='\0';
    snprintf(str+strlen(str),MAXNOFCHARINLINE-strlen(str), 
-         "G Ga(I1) Ga(I2) ... Ga(I%i)(meV/atom) ",nofcomponents());
+         "Eel G Ga(I1) Ga(I2) ... Ga(I%i)(meV/atom) ",nofcomponents());
    ini.print_usrdefcolhead(fout,str);
   fclose(fout);
    }
@@ -829,7 +831,7 @@ if(ini.save_meV_files==1&&ini.doeps)
    if (ini.verbose==1)printf(" .... saving energy contributions  in %s\n",outfilename);
    ini.print_usrdefcols(fout,x,y,T,Hint,inputpars.cs.abc,M,P,false);
    
-  fprintf(fout,"%g",G);  
+  fprintf(fout,"%g %g",Eelastic,Estress,G);  
    for(int a=1;a<=nofcomponents();++a) {double res=0;for(int s=1;s<=nofatoms();++s)res+=Gsa(s,a);
   fprintf(fout," %g",res/nofatoms()); 
   }
@@ -1410,7 +1412,9 @@ found=0;while(found==0){
      }
    fclose(fin);
  // here enter the energies to be read ...
-   G=nn[8];
+   Eelastic=nn[8];
+   Estress=nn[9];
+   G=nn[10];
    }
 
 //---------------------------------------*sipf.meV--------------------------------------------------  

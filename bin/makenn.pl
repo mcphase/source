@@ -673,7 +673,6 @@ if ($rfunc&&$rfuncheader){if($rkky<4){print ff $r." ".$jaa." 1\n";}else{print ff
               my $rr=sqrt(($rvec->at(0)+$dx)*($rvec->at(0)+$dx)+($rvec->at(1)+$dy)*($rvec->at(1)+$dy)+($rvec->at(2)+$dz)*($rvec->at(2)+$dz));
               my ($intd) = getinteraction($Gdum,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$rr,$rvec->at(0)+$dx,$rvec->at(1)+$dy,$rvec->at(2)+$dz);
               my ($Gdum,$djaa,$djab,$djac,$djba,$djbb,$djbc,$djca,$djcb,$djcc) = @{$intd};
-               $jaa=($djaa-$jaa)/$delta;
                $jab=($djab-$jab)/$delta;
                $jac=($djac-$jac)/$delta;
 
@@ -1123,6 +1122,7 @@ my $i,$j;$i=0;
 
 sub getinteraction {
    my ($Gmix,$gJthis,$gJ,$sipffilethis,$sipffile,$r,$rx,$ry,$rz)=@_;
+   my $jaa=0,my $jbb=0,my $jcc=0,my $jab=0,my $jba=0,my $jac=0,my $jca=0,my $jbc=0,my $jcb=0;
    my $n;
  if($bvk==1)
  { # here do the Born von Karman calculation using spring constants
@@ -1333,7 +1333,6 @@ sub getinteraction {
    $jba=$jab;   $jcb=$jbc;   $jca=$jac;
   }     
  }
-
 
  return ([$Gmix,$jaa,$jab,$jac,$jba,$jbb,$jbc,$jca,$jcb,$jcc]);  
 }

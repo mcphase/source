@@ -73,7 +73,7 @@ void checkini(inipar & ini)
 double evalfe(double & U,double & Eelastic,Vector & sigma,spincf & sps,mfcf & mf,inipar & ini, par & inputpars,double & T, Vector * lnzi, Vector * ui, physproperties * physprop=NULL)
 // calculate free energy fe and energy u
 { Vector d1(1,inputpars.cs.nofcomponents),meanfield(1,inputpars.cs.nofcomponents);
-int i,j,k,l,alp,s;double fe;
+int i,j,k,l,alp,s;double fe,Estress=0;
  fe=0;U=0; // initialize fe and u
 if(physprop!=NULL)
 {(*physprop).Hs=0;
@@ -149,8 +149,9 @@ if(ini.doeps){ //  magnetoelastic energy
               
               
                // add external stress energy
-               fe-=sps.epsilon*sigma;
-               U-=sps.epsilon*sigma;
+               Estress=-sps.epsilon*sigma;
+               fe+=Estress;
+               U+=Estress;
 
 
               }  //add strain energy 
@@ -158,7 +159,8 @@ if(ini.doeps){ //  magnetoelastic energy
 fe/=sps.nofatoms; //normalise to meV/ion (ion=subsystem)
 U/=sps.nofatoms;
 Eelastic/=sps.nofatoms;
-if(physprop!=NULL){(*physprop).E2ion/=sps.nofatoms;}
+if(physprop!=NULL){(*physprop).E2ion/=sps.nofatoms;
+                   (*physprop).Estress=Estress/sps.nofatoms;}
 return fe;
  }
 

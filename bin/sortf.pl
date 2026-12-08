@@ -2,6 +2,7 @@
 use strict;
 use warnings;
 use File::Temp qw(tempfile);
+use File::Basename qw(dirname);
 
 if (@ARGV < 2) {
     die "Usage: sortf column[:column...] filename [filename...]\n"
@@ -71,10 +72,10 @@ for my $file (@ARGV) {
 
 
     my ($out, $tempfile) = tempfile(
-        ".$file.sortf-XXXXXX",
-        DIR    => '.',
-        UNLINK => 0,
-    );
+    ".sortf-XXXXXX",
+    DIR    => dirname($file),
+    UNLINK => 0,
+);
 
     print {$out} @preamble, map { $_->{line} } @rows
         or die "Error writing temporary output for '$file': $!\n";

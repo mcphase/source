@@ -261,6 +261,7 @@ void ic_showoutput(const char *filename,                        // Output file n
 void ic_cmag(const char *filename, icpars &pars, double elim)
 {
    if(!(pars.calcphys & PHYSPROP_MAGBIT)) return;
+
    icmfmat mfmat(pars.n,pars.l,6,pars.save_matrices);
 
    ic_printheader(filename,pars);
@@ -419,9 +420,10 @@ int main(int argc, char *argv[])
    end = clock(); std::cerr << "Time to save file = " << (double)(end-start)/CLOCKS_PER_SEC << "s.\n";
 
    // If required calculates some single-ion physical properties and saves to <physfile>
-   if(truncate) ic_cmag(physfile,pars,elim); else ic_cmag(physfile,pars);
-   start = clock(); std::cerr << "Time to calculate and save magnetisation is = " << (double)(start-end)/CLOCKS_PER_SEC << "s.\n";
-
+   if((pars.calcphys & PHYSPROP_MAGBIT)) {  
+       if(truncate) ic_cmag(physfile,pars,elim); else ic_cmag(physfile,pars);
+       start = clock(); std::cerr << "Time to calculate and save magnetisation in " << physfile << "  is = " << (double)(start-end)/CLOCKS_PER_SEC << "s.\n";
+                                          }
 // iceig VE(Hic,iHic);
 /* fconf conf(pars.n,0,pars.l);
    int j,icv,imax=0; double vel,vmax; std::vector< std::vector<int> > cvSO2CF; std::vector<int> cvEl; icv=0;

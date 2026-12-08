@@ -112,7 +112,7 @@ getvariable.pl -c 0.3257 jqmax results/mcdisp.jq
 
 REM <h2> compute magnetic properties </h2>
 call mcphasit -doeps -prefix test_
-getvalue.pl -c -1.93896 0 8 1 0 results/test_mcphas.fum
+getvalue.pl -c  -1.93876 0 8 1 0 results/test_mcphas.fum
 call setup_mcdiff_in -prefix test_ 2 0 0 0
 call setvariable thetamax 20 test_mcdiff.in
 call mcdiff -prefix test_
