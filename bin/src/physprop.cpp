@@ -819,11 +819,13 @@ if(ini.save_meV_files==1&&ini.doeps)
    fprintf(fout,"# reference: M. Rotter JMMM 272-276 (2004) 481\n");
    fprintf(fout,"#**********************************************************\n");
    fprintf(fout,"# Contributions to the magnetoelastic energy and phonon mixing term \n");
+   fprintf(fout,"# Eel is the elastic energy (Eel=epsilon*Cel*epsilon)\n");
+   fprintf(fout,"# Estress is the energy due to external applied stress sigma (Estress=epsilon*sigma)\n");
    fprintf(fout,"# G is the sum of magnetoelastic energy and phonon mixing term \n");
    fprintf(fout,"# G=sum_a Ga where Ga are the contributions of the individual opreators <Ia> \n");
    str[0]='\0';
    snprintf(str+strlen(str),MAXNOFCHARINLINE-strlen(str), 
-         "Eel G Ga(I1) Ga(I2) ... Ga(I%i)(meV/atom) ",nofcomponents());
+         "Eel Estress G Ga(I1) Ga(I2) ... Ga(I%i)(meV/atom) ",nofcomponents());
    ini.print_usrdefcolhead(fout,str);
   fclose(fout);
    }

@@ -969,26 +969,26 @@ if (do_jqfile){
        if (jqsta<-0.9e10){jq0=Tn(i2);jqsta=-0.1e10;jqsta_scaled=jqsta;scalefactor=1;jqmax=jq0;hmax=hkl(1);kmax=hkl(2);lmax=hkl(3);
                           // here the first hkl vectors eigenvalue has been determined
                           // ... look in table, if there is a value, to which is might be scaled
-                          if(ini.hkls[ini.Qindex][0]>3&&jq0!=0.0){scalefactor=fabs(ini.hkls[ini.Qindex][4]/jq0);}
+                          if(ini.hkls[ini.Qindex][0]>3&&jq0!=0.0){scalefactor=ini.hkls[ini.Qindex][4]/jq0;}
                          }
        // ... on subsequent runs 
        else           {if(Tn(i2)>jqmax){jqmax=Tn(i2);hmax=hkl(1);kmax=hkl(2);lmax=hkl(3);}
-                       if(Tn(i2)>jq0)
+                       if(Tn(i2)>jq0) // if we are above the highest eigenvalue of the dfirst q vector in the list
                          {if(jqsta<0){jqsta=0;jqsta_scaled=0;}
                           double d=Tn(i2)-jq0;
                           jqsta+=d*d+fabs(jq0)*10;
-                          jqsta_scaled+=d*d*scalefactor*scalefactor+fabs(jq0)*10*scalefactor;
+                          jqsta_scaled+=d*d*scalefactor*scalefactor+fabs(jq0)*10*fabs(scalefactor);
                           }
-                      else{if((jqsta<0)&(Tn(i2)-jq0>jqsta)){jqsta=Tn(i2)-jq0;jqsta_scaled=(Tn(i2)-jq0)*scalefactor;}
+                      else{if((jqsta<0)&(Tn(i2)-jq0>jqsta)){jqsta=Tn(i2)-jq0;jqsta_scaled=(Tn(i2)-jq0)*fabs(scalefactor);}
                           }
                        
                       }
-                      double test;
+                      double test; // here - if given after hkl in the input list - compare other eigenvalues
                      for(int kk=NOFHKLCOLUMNS;kk<=ini.hkls[ini.Qindex][0];kk+=NOFHKLCOLUMNS-3){
                       for (j1=1;j1<=ini.hkls[ini.Qindex][kk-NOFHKLCOLUMNS+7];++j1)
 	              {test=fabs(Tn(i2+1-j1)-ini.hkls[ini.Qindex][kk-NOFHKLCOLUMNS+j1+3]);
                        jqsta_int+=test*test;
-                       test=fabs(Tn(i2+1-j1)*scalefactor-ini.hkls[ini.Qindex][kk-NOFHKLCOLUMNS+j1+3]);
+                       test=fabs(Tn(i2+1-j1)*fabs(scalefactor)-ini.hkls[ini.Qindex][kk-NOFHKLCOLUMNS+j1+3]);
                        jqsta_int_scaled+=test*test;
                        //fprintf(stdout,"%i %g test=%g\n",ini.Qindex,ini.hkls[ini.Qindex][0],test);                       
                       }
