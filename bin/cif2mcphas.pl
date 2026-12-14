@@ -50,6 +50,7 @@ $nofatom= 0;
 
 # Parses command line options
 GetOptions("help"=>\$helpflag,
+           "verbose|v"=>\$verbose,
            "interactive|i"=>\$interact,
            "debug"=>\$debug,
            "create|c"=>\$create,
@@ -76,6 +77,7 @@ if (!$create && ($#ARGV<0 || $helpflag)) {
    print " where [CIFNAME] is a the name of the Crystallographic Information File.\n\n";
    print " Options include:\n";
    print "    --help        or -h  : prints this message\n";
+   print "    --verbose     or -v  : output information\n";
    print "    --create      or -c  : creates a blank CIF file without and structure information.\n";
    print "    --supercell   or -s  : creates a super-cell of size #x#x#. (e.g. -s 2x3x4).\n";
    print "    --radialmatel or -rl : tries to load ion with specific radial matrix elements, e.g. -rl edvardson\n";
@@ -926,7 +928,7 @@ $nmx[2]=my_floor(-1.0-$distmax  / inner($rtoijk->slice(":,(2)"),$rvec));
       $ionkey = $ps[7];
       if (!$readpcfile) {getneighbours($j,\@pos,\@nmx,$rtoijkmc,$inputcharges);
 if(defined $screeningfile){
-  print "# Applying screening of pointcharges from file $screeningfile.\n";
+  if($verbose) {print "# Applying screening of pointcharges from file $screeningfile.\n";}
   system("mult 10 1 results/$ps[7].pc 1 2 ".$screeningfile);
   system("mult 10 5 results/$ps[7].pc 1 3 ".$screeningfile);
   system("mult 10 6 results/$ps[7].pc 1 4 ".$screeningfile);  
@@ -946,7 +948,7 @@ if(defined $screeningfile){
       $pointcstr = "$so1ionname\nnof_electrons=$nofelectrons\nR2=${$eltab}[5]\nR4=${$eltab}[6]\nR6=${$eltab}[7]\n".$pointcstr;
       $pointcstr =~ s/:/\ /g;
       if($debug) { print $pointcstr."\n"; }
-print "running pointc for atom ".($j+1)." with ionname  $so1ionname\tnof_electrons=$nofelectrons\tR2=${$eltab}[5]\tR4=${$eltab}[6]\tR6=${$eltab}[7]\t and pointcharge file results/$ps[7].pc \n";    
+if($verbose){print "running pointc for atom ".($j+1)." with ionname  $so1ionname\tnof_electrons=$nofelectrons\tR2=${$eltab}[5]\tR4=${$eltab}[6]\tR6=${$eltab}[7]\t and pointcharge file results/$ps[7].pc \n";}    
       # Now pipe list of neighbours to pointc and get its reply.
       unless($savecharges){$omit="-o";}
       $pcpid = open3(\*PCIN,\*PCOUT,\*PCERR,'pointc '.$omit.' -b') || die "Cannot run pointc.\n";
@@ -976,7 +978,8 @@ print "running pointc for atom ".($j+1)." with ionname  $so1ionname\tnof_electro
 
 # Convert back from radians
 $alpha *= 180/$PI; $beta *= 180/$PI; $gamma *= 180/$PI;
-
+if($verbose)
+{
 # ------------------------------------------------------------------------------------------------------------------------ #
 # Prints out information for user
 # ------------------------------------------------------------------------------------------------------------------------ #
@@ -989,18 +992,20 @@ if($spagrp eq "") {
 print "--------------------------------------------------------------------------------\n";
 print "Label\tElement\tMass\tCharge\tMult.\tMagnetic?\tFract_x\tFract_y\tFract_z\n";
 print "--------------------------------------------------------------------------------\n";
+}
 @magornot = ( "NonMagnetic", "Magnetic" );
 $totalcharge=0;
 for $j(0..$nofatom-1) {
   if(!($dat[$j][0] eq -1)) {
-    print "$dat[$j][0]\t$atoms[$j]\t$atomicmass[$j]\t$oxy[$j]\t$mults[$j]\t$magornot[$ismag[$j]]\t$dat[$j][2]\t$dat[$j][3]\t$dat[$j][4]\n";
+    if($verbose){print "$dat[$j][0]\t$atoms[$j]\t$atomicmass[$j]\t$oxy[$j]\t$mults[$j]\t$magornot[$ismag[$j]]\t$dat[$j][2]\t$dat[$j][3]\t$dat[$j][4]\n";}
     # sum up total charge to print information 
     $totalcharge+=$oxy[$j]*$mults[$j]
   }
 }
 if(abs($totalcharge)>0.01){ print STDERR "Cif2mcphas Warning: Charge neutrality violated: totalcharge = $totalcharge |e|\n";}
-else { print "Charge neutrality: totalcharge=$totalcharge |e|\n";}
+else { if($verbose){print "Charge neutrality: totalcharge=$totalcharge |e|\n";}}
 
+if($verbose){
 print "--------------------------------------------------------------------------------\n";
 print "Mult. is the multiplicity and is calculated by applying all the symmetry\n";
 print "   equivalent positions to the coordinates found in the CIF. Note this\n";
@@ -1010,7 +1015,7 @@ print "If the ionic valence or whether the ion is magnetic or not is incorrect,\
 print "   please use the interactive option to specify it.\n";
 print "If positions or structure parameters are not correct, please check the CIF file,\n";
 print "   and file a bug.\n";
-
+ }
 # Do we want a supercell? If so change a,b,c, lattice parameters to reflect bigger cell
 if(defined $supersize) {
   @sss = split("x",$supersize); $sa = $sss[0]; $sb = $sss[1]; $sc = $sss[2];
@@ -1505,7 +1510,7 @@ if($debug==0) { close FOUT; }
 
 # Creates a results folder for users
 if (! -d "results") { mkdir "results"; }
-
+if($verbose){
 #print "END OF PROGRAM $0\n";
 print "\n";
 print "Created files:\n";
@@ -1527,7 +1532,7 @@ print "   running javaview results/spins.jvx displays the corresponding\n";
 print "   spinstructure (collinear), !! mind to edit formfactor information\n";
 print "   in the magnetic ions .sipf files before running mcdiff !!\n";
 print "\n";
-
+}
 
   # here we look in the mcphaseexplorer database if there is such an ion and
   # if we find it compare the information and give a warning if it is different
@@ -1540,9 +1545,10 @@ sub  check_ionpars_with_mpe_files
 
 # try to find a matching 
  my $sipffilename=$ENV{'MCPHASE_DIR'}.'/bin/mcphaseexplorer/ions/'.$ionf.".sipf";
-
+if($verbose){
 print "Verifying $ionname information in ".$sipffilename."\n";
 if($rl){print "(note R2 R4 R6 will be different in case option -rl is used)\n\n"; }
+            }
  unless(open (Fin,$sipffilename)){print "file $sipffilename not available\n"; return;}
 
  my $nofelectrons = ${$eltab}[0];$nofelectrons =~ s/^[0-9][a-z]//;
@@ -1580,7 +1586,7 @@ $rwv {"N6"}=0;$rwv {"C6"}=0;$rwv {"XI6"}=0;
                                           @g=split(" ",$v);
                                          unless($hash{$key} eq $g[0])
 {print "Warning cif2mcphas: in elements.pl table is $key= $hash{$key} \n";
- print "          in  mcphaseexplorer/ions database $key= $g[0]\n taking elements.pl table value\n"; 
+ print "          in  mcphaseexplorer/ions database $key= $g[0] - taking elements.pl table value\n"; 
 };
                  }
                                                 }

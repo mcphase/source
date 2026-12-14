@@ -93,7 +93,7 @@ void helpexit()
           "                       of orbital moment density-x-component in Ml(r)=sum_lm  aLx(l,m) F(r) Zlm(Omega)\n"
           "                       with F(r)==1/r int_r^inf R^2(x) dx,   E. Balcar J. Phys. C. 8 (1975) 1581\n"
           "         -ly -lz ......for y and z components use option -ly and  -lz\n\n"
-          "   Susceptibilities (!mind to set number of transitions large enough using option -nt to get correct results!):\n"
+          "   Susceptibilities (!ATTENTION! -nt: set number of transitions large enough using option -nt to get correct results!):\n"
           "         -X[observable] 24 0.1  ... calculate susceptibility chi(z) for z=E + i epsilon with\n"
           "                       E=24 meV and epsilon=0.1 meV. The susceptibility  chi is defined as the\n"
           "                       derivative of I (or any observable) with respect to the field, e.g. for\n"
