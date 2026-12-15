@@ -147,7 +147,7 @@ all :  martin.o ../clusterize$(EXE) ../cond$(EXE) ../coq2jjj$(EXE) ../jjj2j$(EXE
 	../spinsfromq$(EXE) ../addj$(EXE)  ../reduce_unitcell$(EXE)  \
 	../densplt$(EXE)  ../pointc$(EXE) ../mcdiff$(EXE) \
         ../formfactor$(EXE) ../radwavfunc$(EXE) ../anisotropyit$(EXE) \
-        ../extend_unitcell$(EXE)
+        ../extend_unitcell$(EXE) ../makenn$(EXE)
 
 test: ../ionpars$(EXE) ../jjjpar$(EXE)
 testperlparse:  ../perlparse$(EXE)
@@ -231,6 +231,18 @@ mcdisp.o: mcdisp.c  myev.c mcdisp_intcalc.c mcdisp_output.c jq.hpp mdcf.hpp trs_
 cond.o: cond.c paramete.hpp martin.h
 	$(CCC) $(CFLAGS) $<
 
+makenn.o:  makenn.cpp 
+	$(CCC) $(CFLAGS) $<
+
+makenn_options.o:  makenn_options.cpp 
+	$(CCC) $(CFLAGS) $<
+
+makenn_neighbours.o:  makenn_neighbours.cpp 
+	$(CCC) $(CFLAGS) $<
+
+makenn_output.o: makenn_output.cpp makenn_output.hpp makenn_neighbours.hpp
+	$(CCC) $(CFLAGS) $<
+
 clusterize.o: clusterize.c par.hpp martin.h jjjpar.hpp myev.h
 	$(CCC) $(CFLAGS) $<
 
@@ -312,6 +324,10 @@ ip.o: ionpars.cpp
 ../jjj2j$(EXE): jjj2j.o par.o jjjpar.o mathparser.o  $(VOBS) martin.o $(CFIELDOBJS) $(FUNCTIONOBJS) ionpars.o myev.o perlparse.o
 	@echo Linking ../jjj2j
 	@$(LINKER)  -Wall  -o ../jjj2j $^ $(LFLAGS)
+
+../makenn$(EXE): makenn.o makenn_options.o makenn_neighbours.o makenn_output.o $(VOBS) martin.o par.o  jjjpar.o mathparser.o ionpars.o $(FUNCTIONOBJS) myev.o  $(CFIELDOBJS)   perlparse.o
+	@echo Linking ../makenn
+	@$(LINKER)  -Wall  -o ../makennn $^  $(LFLAGS)
 
 ../mcdiff$(EXE): mcdiff.o jjjpar.o mathparser.o martin.o myev.o perlparse.o $(VOBS) $(FUNCTIONOBJS) $(CFIELDOBJS) ionpars.o density.o spincf.o mfcf.o par.o inimcdiff.o
 	@echo Linking ../mcdiff
