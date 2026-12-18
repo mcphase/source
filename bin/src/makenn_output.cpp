@@ -8,6 +8,7 @@
 
 #include "martin.h"
 #include "cryststruct.hpp"
+#include "makenn_pointc.hpp"
 
 namespace makenn
 {
@@ -47,148 +48,6 @@ bool isOrthogonal(cryststruct &cs)
 
 }
 
-void writePointChargeFiles(
-    par &parameters,
-    const NeighbourGenerator &generator,
-    const std::string &outputDirectory)
-{
-    cryststruct &cs = parameters.cs;
-
-    if (cs.nofatoms <= 0) {
-        throw std::runtime_error(
-            "Cannot write point-charge files: no atoms");
-    }
-
-    Vector a(1, 3), b(1, 3), c(1, 3);
-    getConventionalCartesianVectors(cs, a, b, c);
-
-    const bool orthogonal = isOrthogonal(cs);
-
-    for (int centralAtom = 1;
-         centralAtom <= cs.nofatoms;
-         ++centralAtom)
-    {
-        std::ostringstream filename;
-        filename << outputDirectory
-                 << "/makenn.a"
-                 << centralAtom
-                 << ".pc";
-
-        std::ofstream out(filename.str().c_str());
-
-        if (!out) {
-            throw std::runtime_error(
-                "Cannot open output file: " + filename.str() +
-                " (does the results directory exist?)");
-        }
-
-        double x, y, z;
-        generator.normalizedPosition(centralAtom, x, y, z);
-
-        const char *sipf = cs.sipffilenames[centralAtom];
-
-        if (sipf == NULL) {
-            throw std::runtime_error(
-                "Missing SIPF filename for atom " +
-                std::to_string(centralAtom));
-        }
-
-        out << std::fixed << std::setprecision(6);
-
-        out << "#-------------------------------------------------------------------------------------\n";
-
-        out << "#!  table with neighbors and charges for atom n="
-            << centralAtom
-            << " at da=" << x
-            << " db=" << y
-            << " dc=" << z
-            << " sipffilename=" << sipf << '\n';
-
-        out << "# output of program makenn:, Reference: "
-            << "M. Rotter et al. PRB 68 (2003) 144418\n";
-
-        out << "# lattice [A]:\n";
-
-        out << "#! ax= " << std::showpos << std::setw(10)
-            << a(1)
-            << "  ay=" << std::setw(10) << a(2)
-            << " az=" << std::setw(10) << a(3) << '\n';
-
-        out << "#! bx= " << std::setw(10) << b(1)
-            << "  by=" << std::setw(10) << b(2)
-            << " bz=" << std::setw(10) << b(3) << '\n';
-
-        out << "#! cx= " << std::setw(10) << c(1)
-            << "  cy=" << std::setw(10) << c(2)
-            << " cz=" << std::setw(10) << c(3) << '\n';
-
-        out << "#------------------------------------------------------------------------------------\n";
-
-        if (!orthogonal) {
-            out << "#orthonormal coordinate system xyz is defined "
-                << "with respect to abc as y||b, z||(a x b) "
-                << "and x perpendicular to z and y\n";
-
-            out << "#charge[|e|]  dx[A]   dy[A]   dz[A]"
-                << "        da[a]    db[b]    dc[c]"
-                << "   distance[A] atomnr\n";
-        } else {
-            out << "#1            2         3         4"
-                << "              5          6          7"
-                << "         8             9\n";
-
-            out << "#charge[|e|]  da[A]     db[A]     dc[A]"
-                << "          da[a]      db[b]      dc[c]"
-                << "     distance[A]   atomnr\n";
-        }
-
-        const std::vector<Neighbour> &list =
-            generator.neighbours(centralAtom);
-
-        for (std::size_t i = 0; i < list.size(); ++i) {
-            const Neighbour &n = list[i];
-
-            if (n.atom < 1 || n.atom > cs.nofatoms) {
-                throw std::runtime_error(
-                    "Invalid neighbour atom index while writing " +
-                    filename.str());
-            }
-
-            if (parameters.jjj[n.atom] == NULL) {
-                throw std::runtime_error(
-                    "Missing jjjpar data for neighbour atom " +
-                    std::to_string(n.atom));
-            }
-
-            const double charge =
-                parameters.jjj[n.atom]->charge;
-
-            out << std::showpos
-                << std::setw(8) << std::setprecision(4)
-                << charge
-                << "   "
-                << std::fixed << std::setprecision(6)
-                << std::setw(10) << n.dx << " "
-                << std::setw(10) << n.dy << " "
-                << std::setw(10) << n.dz
-                << "     "
-                << std::setw(10) << n.da << " "
-                << std::setw(10) << n.db << " "
-                << std::setw(10) << n.dc
-                << " "
-                << std::setw(10) << n.distance
-                << "     "
-                << std::noshowpos << n.atom
-                << '\n';
-        }
-
-        if (!out) {
-            throw std::runtime_error(
-                "Error writing point-charge file: " +
-                filename.str());
-        }
-    }
-}
 
 namespace
 {
@@ -451,175 +310,382 @@ void calculateAnalyticExchange(
     J(2,2) = value;
     J(3,3) = value;
 }
-void writeExchangeFile(
+
+enum class TableKind { E, F, Jp, Dm };
+struct TableRow { double x,y,z,v1,v2,v3; };
+
+std::vector<TableRow> readTable(const std::string &filename, TableKind kind)
+{
+    if (filename.empty())
+        throw std::runtime_error("A table filename is required (template generation without a filename is not implemented yet)");
+    std::ifstream in(filename.c_str());
+    if (!in) throw std::runtime_error("Cannot open interaction table: " + filename);
+    const int nc = (kind == TableKind::E || kind == TableKind::Jp) ? 2 :
+                   (kind == TableKind::F ? 4 : 6);
+    std::vector<TableRow> rows;
+    std::string line;
+    std::size_t lineno=0;
+    while (std::getline(in,line)) {
+        ++lineno;
+        std::size_t p=line.find('#');
+        if (p!=std::string::npos) line.erase(p);
+        std::istringstream is(line);
+        is >> std::ws;
+        if (is.eof()) continue;
+        double v[6]={0,0,0,0,0,0};
+        bool ok=true;
+        for (int i=0;i<nc;++i) if (!(is>>v[i])) { ok=false; break; }
+        // Ignore textual headers and legacy metadata lines.
+        if (!ok) continue;
+        // Perl makenn tables deliberately carry descriptive trailing fields
+        // (atom_i, atom_j and sometimes |Rij|).  The interaction reader uses
+        // only the leading numeric columns, so retain that compatibility.
+        for (int i=0;i<nc;++i)
+            if (!std::isfinite(v[i]))
+                throw std::runtime_error("Non-finite table value in "+filename);
+        TableRow r;
+        if (kind==TableKind::E || kind==TableKind::Jp) {
+            r.x=v[0]; r.y=r.z=0; r.v1=v[1]; r.v2=r.v3=0;
+        } else if (kind==TableKind::F) {
+            r.x=v[0]; r.y=v[1]; r.z=v[2]; r.v1=v[3]; r.v2=r.v3=0;
+        } else {
+            r.x=v[0]; r.y=v[1]; r.z=v[2]; r.v1=v[3]; r.v2=v[4]; r.v3=v[5];
+        }
+        rows.push_back(r);
+    }
+    if (rows.empty()) throw std::runtime_error("No numeric interaction rows in "+filename);
+    return rows;
+}
+
+bool makeTableTensor(TableKind kind, const std::vector<TableRow>& rows,
+                     const Neighbour &n, Matrix &J)
+{
+    const double tol=1.0e-5;
+    const TableRow *match=NULL;
+    for (std::size_t i=0;i<rows.size();++i) {
+        bool hit;
+        if (kind==TableKind::E || kind==TableKind::Jp)
+            hit=std::fabs(rows[i].x-n.distance)<tol;
+        else
+            // The -f and -dm table coordinates are conventional abc
+            // displacements, not Cartesian ijk components.
+            hit=std::fabs(rows[i].x-n.da)<tol &&
+                std::fabs(rows[i].y-n.db)<tol &&
+                std::fabs(rows[i].z-n.dc)<tol;
+        if (hit) { match=&rows[i]; break; }
+    }
+    if (!match) return false;
+    J=0.0;
+    if (kind==TableKind::E || kind==TableKind::F) {
+        if (match->v1==0.0) return false;
+        J(1,1)=J(2,2)=J(3,3)=match->v1;
+        return true;
+    }
+    if (kind==TableKind::Jp) {
+        if (match->v1==0.0) return false;
+        if (n.distance<=0.0) throw std::runtime_error("-jp: zero-distance neighbour");
+        const double u[3]={n.dx/n.distance,n.dy/n.distance,n.dz/n.distance};
+        for (int a=1;a<=3;++a)
+            for (int b=1;b<=3;++b)
+                J(a,b)=match->v1*u[a-1]*u[b-1];
+        return true;
+    }
+    if (match->v1==0.0 && match->v2==0.0 && match->v3==0.0) return false;
+    // Perl convention: D=(Jx,Jy,Jz), antisymmetric tensor.
+    J(1,2)= match->v3; J(1,3)=-match->v2;
+    J(2,1)=-match->v3; J(2,3)= match->v1;
+    J(3,1)= match->v2; J(3,2)=-match->v1;
+    return true;
+}
+
+void writePointChargeFiles(
     par &parameters,
     const NeighbourGenerator &generator,
     const Options &options,
-    const std::string &outputFilename)
-{
-    const int nofatoms = parameters.cs.nofatoms;
-    const int nofcomponents = parameters.cs.nofcomponents;
-
-    if (nofatoms <= 0)
-    {
-        throw std::runtime_error(
-            "Cannot write exchange file: no atoms");
-    }
-
-    if (nofcomponents < 3)
-    {
-        throw std::runtime_error(
-            "Exchange interaction output requires at least "
-            "three components");
-    }
-
+    const std::string &outputDirectory)
+{ 
     const InteractionOptions &o = options.interaction;
 
-    // Do not silently substitute dipole interactions for
-    // interaction types that have not yet been implemented.
-    if (o.bvkEnabled || o.cfphEnabled ||
-        o.eEnabled || o.fEnabled ||
-        o.jpEnabled || o.dmEnabled ||
-        o.quadrupolar || o.rfunc ||
-        o.djdx || o.djdy || o.djdz ||
-        o.djdeps1 || o.djdeps2 || o.djdeps3 ||
-        o.djdeps4 || o.djdeps5 || o.djdeps6)
-    {
+    const int nt =
+        (o.eEnabled  ? 1 : 0) +
+        (o.fEnabled  ? 1 : 0) +
+        (o.jpEnabled ? 1 : 0) +
+        (o.dmEnabled ? 1 : 0);
+
+    if (nt > 1)
         throw std::runtime_error(
-            "The selected interaction option is not implemented "
-            "in this stage of the C++ port");
+            "Only one interaction table option may be selected");
+
+    const bool useTable = (nt == 1);
+
+    TableKind kind = TableKind::E;
+    std::vector<TableRow> rows;
+
+    if (o.eEnabled) {
+        kind = TableKind::E;
+        rows = readTable(o.e, kind);
+    }
+    else if (o.fEnabled) {
+        kind = TableKind::F;
+        rows = readTable(o.f, kind);
+    }
+    else if (o.jpEnabled) {
+        kind = TableKind::Jp;
+        rows = readTable(o.jp, kind);
+    }
+    else if (o.dmEnabled) {
+        kind = TableKind::Dm;
+        rows = readTable(o.dm, kind);
     }
 
-    const ExchangeModel model = selectExchangeModel(o);
+    cryststruct &cs = parameters.cs;
 
-    std::vector<double> modelParameters;
-
-    switch (model)
-    {
-        case ExchangeModel::Rkky:
-            modelParameters = evaluateParameters(o.rkky);
-            break;
-
-        case ExchangeModel::Rkky3d:
-            modelParameters = evaluateParameters(o.rkky3d);
-            break;
-
-        case ExchangeModel::Rkkz:
-            modelParameters = evaluateParameters(o.rkkz);
-            break;
-
-        case ExchangeModel::Rkkz3d:
-            modelParameters = evaluateParameters(o.rkkz3d);
-            break;
-
-        case ExchangeModel::Rkkynest:
-            modelParameters = evaluateParameters(o.rkkynest);
-            break;
-
-        case ExchangeModel::Kaneyoshi:
-            modelParameters = evaluateParameters(o.kaneyoshi);
-            break;
-
-        case ExchangeModel::Kaneyoshi3d:
-            modelParameters = evaluateParameters(o.kaneyoshi3d);
-            break;
-
-        case ExchangeModel::Dipole:
-            break;
+    if (cs.nofatoms <= 0) {
+        throw std::runtime_error(
+            "Cannot write point-charge files: no atoms");
     }
 
-    // Work on a copy: do not modify the original parameters.
-    par output(parameters);
+    Vector a(1, 3), b(1, 3), c(1, 3);
+    getConventionalCartesianVectors(cs, a, b, c);
+
+    const bool orthogonal = isOrthogonal(cs);
 
     for (int centralAtom = 1;
-         centralAtom <= nofatoms;
+         centralAtom <= cs.nofatoms;
          ++centralAtom)
     {
-        jjjpar &atom = *output.jjj[centralAtom];
+        std::ostringstream filename;
+        filename << outputDirectory
+                 << "/makenn.a"
+                 << centralAtom
+                 << ".pc";
+
+        std::ofstream out(filename.str().c_str());
+
+        if (!out) {
+            throw std::runtime_error(
+                "Cannot open output file: " + filename.str() +
+                " (does the results directory exist?)");
+        }
 
         double x, y, z;
         generator.normalizedPosition(centralAtom, x, y, z);
 
-        atom.xyz(1) = x;
-        atom.xyz(2) = y;
-        atom.xyz(3) = z;
+        const char *sipf = cs.sipffilenames[centralAtom];
 
-        output.cs.x[centralAtom] = x;
-        output.cs.y[centralAtom] = y;
-        output.cs.z[centralAtom] = z;
-
-        // Remove the original interaction list.
-        while (atom.paranz > 0)
-        {
-            int last = atom.paranz;
-            atom.delpar(last);
+        if (sipf == NULL) {
+            throw std::runtime_error(
+                "Missing SIPF filename for atom " +
+                std::to_string(centralAtom));
         }
 
-        // Scalar exchange models use diagonal exchange.
-        // Classical dipole exchange is a full tensor.
-        atom.diagonalexchange =
-            (model == ExchangeModel::Dipole) ? 0 : 1;
+        out << std::fixed << std::setprecision(6);
 
-        const double gJ1 =
-            (atom.gJ == 0.0) ? 1.0 : atom.gJ;
+        out << "#-------------------------------------------------------------------------------------\n";
+
+        out << "#!  table with neighbors and charges for atom n="
+            << centralAtom
+            << " at da=" << x
+            << " db=" << y
+            << " dc=" << z
+            << " sipffilename=" << sipf << '\n';
+
+        out << "# output of program makenn:, Reference: "
+            << "M. Rotter et al. PRB 68 (2003) 144418\n";
+
+        out << "# lattice [A]:\n";
+
+        out << "#! ax= " << std::showpos << std::setw(10)
+            << a(1)
+            << "  ay=" << std::setw(10) << a(2)
+            << " az=" << std::setw(10) << a(3) << '\n';
+
+        out << "#! bx= " << std::setw(10) << b(1)
+            << "  by=" << std::setw(10) << b(2)
+            << " bz=" << std::setw(10) << b(3) << '\n';
+
+        out << "#! cx= " << std::setw(10) << c(1)
+            << "  cy=" << std::setw(10) << c(2)
+            << " cz=" << std::setw(10) << c(3) << '\n';
+
+        out << "#------------------------------------------------------------------------------------\n";
+
+        if (!orthogonal) {
+            out << "#orthonormal coordinate system xyz is defined "
+                << "with respect to abc as y||b, z||(a x b) "
+                << "and x perpendicular to z and y\n";
+
+            out << "#charge[|e|]  dx[A]   dy[A]   dz[A]"
+                << "        da[a]    db[b]    dc[c]"
+                << "   distance[A] atomnr\n";
+        } else {
+            out << "#1            2         3         4"
+                << "              5          6          7"
+                << "         8             9\n";
+
+            out << "#charge[|e|]  da[A]     db[A]     dc[A]"
+                << "          da[a]      db[b]      dc[c]"
+                << "     distance[A]   atomnr\n";
+        }
 
         const std::vector<Neighbour> &list =
             generator.neighbours(centralAtom);
 
-        for (std::size_t i = 0; i < list.size(); ++i)
-        {
+
+        for (std::size_t i = 0; i < list.size(); ++i) {
             const Neighbour &n = list[i];
 
-            if (n.atom < 1 || n.atom > nofatoms)
-            {
-                throw std::runtime_error(
-                    "Invalid neighbour atom index");
+            if (useTable) {
+                Matrix tensor(1, 3, 1, 3);
+
+                if (!makeTableTensor(kind, rows, n, tensor))
+                    continue;
             }
 
-            jjjpar &neighbourAtom = *output.jjj[n.atom];
+            if (n.atom < 1 || n.atom > cs.nofatoms) {
+                throw std::runtime_error(
+                    "Invalid neighbour atom index while writing " +
+                    filename.str());
+            }
 
-            const double gJ2 =
-                (neighbourAtom.gJ == 0.0)
-                ? 1.0
-                : neighbourAtom.gJ;
+            if (parameters.jjj[n.atom] == NULL) {
+                throw std::runtime_error(
+                    "Missing jjjpar data for neighbour atom " +
+                    std::to_string(n.atom));
+            }
 
-            Vector dabc(1,3);
-            Vector drijk(1,3);
+            const double charge =
+                parameters.jjj[n.atom]->charge;
 
-            dabc(1) = n.da;
-            dabc(2) = n.db;
-            dabc(3) = n.dc;
+            out << std::showpos
+                << std::setw(8) << std::setprecision(4)
+                << charge
+                << "   "
+                << std::fixed << std::setprecision(6)
+                << std::setw(10) << n.dx << " "
+                << std::setw(10) << n.dy << " "
+                << std::setw(10) << n.dz
+                << "     "
+                << std::setw(10) << n.da << " "
+                << std::setw(10) << n.db << " "
+                << std::setw(10) << n.dc
+                << " "
+                << std::setw(10) << n.distance
+                << "     "
+                << std::noshowpos << n.atom
+                << '\n';
+        }
 
-            drijk(1) = n.dx;
-            drijk(2) = n.dy;
-            drijk(3) = n.dz;
-
-            int neighbourAtomIndex = n.atom;
-const int index = atom.addpar(dabc, drijk, neighbourAtomIndex);
-
-            if (model == ExchangeModel::Dipole)
-{
-    calculateClassicalDipole(
-        gJ1, gJ2,
-        n.dx, n.dy, n.dz,
-        atom.jij[index]);
+        if (!out) {
+            throw std::runtime_error(
+                "Error writing point-charge file: " +
+                filename.str());
+        }
+    }
 }
-else
+
+
+void writeExchangeFile(
+    par &parameters, const NeighbourGenerator &generator,
+    const Options &options, const std::string &outputFilename)
 {
-   calculateAnalyticExchange(
-    model,
-    modelParameters,
-    n,
-    parameters.cs,
-    atom.jij[index]);
+    const int nofatoms=parameters.cs.nofatoms;
+    const int nofcomponents=parameters.cs.nofcomponents;
+    if (nofatoms<=0) throw std::runtime_error("Cannot write exchange file: no atoms");
+    if (nofcomponents<3) throw std::runtime_error("Exchange output requires at least three components");
+    const InteractionOptions &o=options.interaction;
+    if (o.cfphEnabled || o.quadrupolar || o.rfunc ||
+    o.djdx || o.djdy || o.djdz || o.djdeps1 || o.djdeps2 ||
+    o.djdeps3 || o.djdeps4 || o.djdeps5 || o.djdeps6)
+    throw std::runtime_error(
+        "The selected interaction option is not implemented in this stage");
+
+    const int nt=(o.eEnabled?1:0)+(o.fEnabled?1:0)+(o.jpEnabled?1:0)+(o.dmEnabled?1:0);
+    if (nt>1) throw std::runtime_error("Only one interaction table option may be selected");
+    const bool useTable=(nt==1);
+    TableKind kind=TableKind::E;
+    std::vector<TableRow> rows;
+    if (o.eEnabled) { kind=TableKind::E; rows=readTable(o.e,kind); }
+    else if (o.fEnabled) { kind=TableKind::F; rows=readTable(o.f,kind); }
+    else if (o.jpEnabled) { kind=TableKind::Jp; rows=readTable(o.jp,kind); }
+    else if (o.dmEnabled) { kind=TableKind::Dm; rows=readTable(o.dm,kind); }
+
+if (o.bvkEnabled)
+{
+    par output(parameters);
+
+    for (int atom = 1; atom <= nofatoms; ++atom)
+    {
+        double x, y, z;
+        generator.normalizedPosition(atom, x, y, z);
+
+        output.jjj[atom]->xyz(1) = x;
+        output.jjj[atom]->xyz(2) = y;
+        output.jjj[atom]->xyz(3) = z;
+
+        output.cs.x[atom] = x;
+        output.cs.y[atom] = y;
+        output.cs.z[atom] = z;
+    }
+
+    output.save(outputFilename.c_str(), 1);
+    return;
 }
+
+    const ExchangeModel model=selectExchangeModel(o);
+    std::vector<double> pars;
+    if (!useTable) {
+        switch(model) {
+        case ExchangeModel::Rkky: pars=evaluateParameters(o.rkky); break;
+        case ExchangeModel::Rkky3d: pars=evaluateParameters(o.rkky3d); break;
+        case ExchangeModel::Rkkz: pars=evaluateParameters(o.rkkz); break;
+        case ExchangeModel::Rkkz3d: pars=evaluateParameters(o.rkkz3d); break;
+        case ExchangeModel::Rkkynest: pars=evaluateParameters(o.rkkynest); break;
+        case ExchangeModel::Kaneyoshi: pars=evaluateParameters(o.kaneyoshi); break;
+        case ExchangeModel::Kaneyoshi3d: pars=evaluateParameters(o.kaneyoshi3d); break;
+        case ExchangeModel::Dipole: break;
         }
     }
 
-    // Keep the existing McPhase output serialization.
-    output.save(outputFilename.c_str(), 1);
-}
+    par output(parameters);
+    for (int central=1;central<=nofatoms;++central) {
+        jjjpar &atom=*output.jjj[central];
+        double x,y,z; generator.normalizedPosition(central,x,y,z);
+        atom.xyz(1)=x; atom.xyz(2)=y; atom.xyz(3)=z;
+        output.cs.x[central]=x; output.cs.y[central]=y; output.cs.z[central]=z;
+        while(atom.paranz>0) { int last=atom.paranz; atom.delpar(last); }
 
+        if (useTable)
+            atom.diagonalexchange=(kind==TableKind::E || kind==TableKind::F)?1:0;
+        else
+            atom.diagonalexchange=(model==ExchangeModel::Dipole)?0:1;
+
+        const double g1=(atom.gJ==0.0)?1.0:atom.gJ;
+        const std::vector<Neighbour> &list=generator.neighbours(central);
+        for (std::size_t i=0;i<list.size();++i) {
+            const Neighbour &n=list[i];
+            if (n.atom<1 || n.atom>nofatoms) throw std::runtime_error("Invalid neighbour atom index");
+            Matrix tensor(1,3,1,3); tensor=0.0;
+            bool include=true;
+            if (useTable) include=makeTableTensor(kind,rows,n,tensor);
+            else if (model==ExchangeModel::Dipole) {
+                jjjpar &other=*output.jjj[n.atom];
+                const double g2=(other.gJ==0.0)?1.0:other.gJ;
+                calculateClassicalDipole(g1,g2,n.dx,n.dy,n.dz,tensor);
+            } else {
+                calculateAnalyticExchange(model,pars,n,parameters.cs,tensor);
+            }
+            if (!include) continue;
+            Vector dabc(1,3),drijk(1,3);
+            dabc(1)=n.da; dabc(2)=n.db; dabc(3)=n.dc;
+            drijk(1)=n.dx; drijk(2)=n.dy; drijk(3)=n.dz;
+            int neighbourAtomIndex=n.atom;
+            const int index=atom.addpar(dabc,drijk,neighbourAtomIndex);
+            atom.jij[index]=tensor;
+        }
+    }
+    output.save(outputFilename.c_str(),1);
+}
 
 
 void requireNonZero(double value, const std::string &name)
@@ -702,5 +768,472 @@ qy = 2.0*pi*(h*bcy + k*cay + l*aby)/volume;
 qz = 2.0*pi*(h*bcz + k*caz + l*abz)/volume;
 }
 
+void writeCfphInteractionFile(
+    par &parameters,
+    const NeighbourGenerator &generator,
+    const CfphSiteMap &siteMap,
+    const std::string &outputFilename,
+    const CfphScreening *screening)
+{
+    const int originalAtomCount = siteMap.originalAtomCount;
+    const int totalAtomCount = siteMap.totalAtomCount;
+
+    if (totalAtomCount != parameters.cs.nofatoms)
+        throw std::runtime_error(
+            "CFPh: inconsistent atom count in site map");
+
+    if (siteMap.sites.empty())
+        throw std::runtime_error(
+            "CFPh: no magnetic sites to write");
+
+    const double cLength = parameters.cs.abc(3);
+
+    if (cLength <= 0.0)
+        throw std::runtime_error(
+            "CFPh: invalid crystallographic c length");
+
+    const double shiftDc = 0.1 / cLength;
+    const double a0 = 0.5292;
+
+    // The 27 crystal-field components used by the Perl implementation.
+    // These are indices in the Blm/Llm vectors.
+    const int cfIndices[27] = {
+        1, 2, 3, 4, 5,
+        13, 14, 15, 16, 17, 18, 19, 20, 21,
+        33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45
+    };
+
+    // The corresponding McPhase operator indices differ between
+    // the Blm and Llm conventions.
+    const int operatorOffset =
+        siteMap.convention == CfphConvention::Llm ? 6 : 3;
+
+   
+    par output(parameters);
+
+    const int targetComponents =
+    (siteMap.convention == CfphConvention::Blm) ? 48 : 51;
+
+if (output.cs.nofcomponents > targetComponents)
+    throw std::runtime_error(
+        "CFPh: input number of components exceeds the "
+        "required crystal-field component count");
+
+for (int atom = 1; atom <= output.cs.nofatoms; ++atom)
+{
+    jjjpar *ion = output.jjj[atom];
+
+    if (ion == NULL)
+        throw std::runtime_error(
+            "CFPh: null ion while resizing interaction matrices");
+
+    if (ion->nofcomponents < targetComponents)
+    {
+        int additionalComponents =
+            targetComponents - ion->nofcomponents;
+        ion->increase_nofcomponents(additionalComponents);
+    }
+
+    if (ion->nofcomponents != targetComponents)
+        throw std::runtime_error(
+            "CFPh: inconsistent component count after resizing");
+
+    // CFPh requires off-diagonal phonon/crystal-field couplings.
+    ion->diagonalexchange = 2;
+}
+
+output.cs.nofcomponents = targetComponents;
+
+const int maxOperatorIndex = targetComponents;
+
+    // Get the Cartesian vector corresponding to conventional c.
+    Vector avec(1,3), bvec(1,3), cvec(1,3);
+    getConventionalCartesianVectors(
+        output.cs, avec, bvec, cvec);
+
+    Vector shiftCartesian(1,3);
+    shiftCartesian = cvec;
+    shiftCartesian *= shiftDc;
+
+    // Use normalized positions in the output structure.
+    for (int atom = 1; atom <= originalAtomCount; ++atom)
+    {
+        double x, y, z;
+        generator.normalizedPosition(atom, x, y, z);
+
+        output.jjj[atom]->xyz(1) = x;
+        output.jjj[atom]->xyz(2) = y;
+        output.jjj[atom]->xyz(3) = z;
+
+        output.cs.x[atom] = x;
+        output.cs.y[atom] = y;
+        output.cs.z[atom] = z;
+    }
+
+    // Move the magnetic clones by 0.1 Angstrom along conventional c.
+    for (std::size_t n = 0; n < siteMap.sites.size(); ++n)
+    {
+        const CfphSite &site = siteMap.sites[n];
+
+        double x, y, z;
+        generator.normalizedPosition(site.originalAtom, x, y, z);
+
+        jjjpar *clone = output.jjj[site.magneticAtom];
+
+        clone->xyz(1) = x;
+        clone->xyz(2) = y;
+        clone->xyz(3) = z + shiftDc;
+
+        output.cs.x[site.magneticAtom] = x;
+        output.cs.y[site.magneticAtom] = y;
+        output.cs.z[site.magneticAtom] = z + shiftDc;
+    }
+
+    // The Perl implementation recreates the interaction file.
+    // Therefore discard any pre-existing exchange and magnetoelastic
+    // interactions in this output copy.
+    for (int atom = 1; atom <= totalAtomCount; ++atom)
+    {
+        jjjpar *ion = output.jjj[atom];
+
+        while (ion->paranz > 0)
+        {
+            int last = ion->paranz;
+            ion->delpar(last);
+        }
+
+        for (int i = 1; i <= 6; ++i)
+            for (int j = 1; j <= output.cs.nofcomponents; ++j)
+                (*ion->G)(i,j) = 0.0;
+    }
+
+    // Cartesian lattice position of a magnetic ion.
+    Vector centralAbc(1,3), centralCartesian(1,3);
+
+    for (std::size_t s = 0; s < siteMap.sites.size(); ++s)
+    {
+        const CfphSite &site = siteMap.sites[s];
+
+        const int originalAtom = site.originalAtom;
+        const int cloneAtom = site.magneticAtom;
+
+        jjjpar *clone = output.jjj[cloneAtom];
+
+        if (clone == NULL || clone->iops == NULL)
+            throw std::runtime_error(
+                "CFPh: missing magnetic clone parameters");
+
+        if (clone->nofcomponents < maxOperatorIndex)
+            throw std::runtime_error(
+                "CFPh: magnetic clone has insufficient components");
+
+        const std::vector<Neighbour> &neighbours =
+            generator.neighbours(originalAtom);
+
+        double px, py, pz;
+        generator.normalizedPosition(originalAtom, px, py, pz);
+
+        centralAbc(1) = px;
+        centralAbc(2) = py;
+        centralAbc(3) = pz;
+
+        dadbdc2ijk(
+            centralCartesian,
+            centralAbc,
+            output.cs.abc);
+Vector totalDx(0,45);
+Vector totalDy(0,45);
+Vector totalDz(0,45);
+
+totalDx = 0.0;
+totalDy = 0.0;
+totalDz = 0.0;
+        for (std::size_t n = 0; n < neighbours.size(); ++n)
+        {
+            const Neighbour &neighbour = neighbours[n];
+
+            const int sourceAtom = neighbour.atom;
+
+            // The point-charge environment contains only original
+            // atoms. Clones must never become charge sources.
+            if (sourceAtom < 1 ||
+                sourceAtom > originalAtomCount)
+                continue;
+
+
+
+            jjjpar *source = output.jjj[sourceAtom];
+
+            if (source == NULL)
+                throw std::runtime_error(
+                    "CFPh: missing point-charge source atom");
+
+            const double q =
+                parameters.jjj[sourceAtom]->charge;
+
+            // Calculate derivatives for this individual charge.
+            // This wrapper returns the positive finite-difference
+            // derivative. The Perl pointc file stores its negative
+            // and makenn.pl negates it again when writing the table.
+            double q2 = q;
+double q4 = q;
+double q6 = q;
+
+if (screening != NULL)
+{
+    const CfphScreeningFactors factors =
+        screening->factorsAt(neighbour.distance);
+
+    q2 *= factors.B2;
+    q4 *= factors.B4;
+    q6 *= factors.B6;
+}
+
+const PointChargeDerivatives d =
+    calculatePointChargeDerivatives(
+        q, q2, q4, q6,
+        neighbour.dx,
+        neighbour.dy,
+        neighbour.dz,
+        clone->iops);
+
+
+
+            const Vector &dx =
+                siteMap.convention == CfphConvention::Blm
+                    ? d.dBlmDx : d.dLlmDx;
+
+            const Vector &dy =
+                siteMap.convention == CfphConvention::Blm
+                    ? d.dBlmDy : d.dLlmDy;
+
+            const Vector &dz =
+                siteMap.convention == CfphConvention::Blm
+                    ? d.dBlmDz : d.dLlmDz;
+
+            // Relative displacement from clone to charge source.
+            Vector dabcClone(1,3), drClone(1,3);
+
+            dabcClone(1) = neighbour.da;
+            dabcClone(2) = neighbour.db;
+            dabcClone(3) = neighbour.dc - shiftDc;
+
+            drClone(1) = neighbour.dx - shiftCartesian(1);
+            drClone(2) = neighbour.dy - shiftCartesian(2);
+            drClone(3) = neighbour.dz - shiftCartesian(3);
+
+            // Reciprocal displacement from source to clone.
+            Vector dabcSource(1,3), drSource(1,3);
+
+            dabcSource = dabcClone;
+            dabcSource *= -1.0;
+
+            drSource = drClone;
+            drSource *= -1.0;
+
+            Matrix cloneTensor(
+                1, output.cs.nofcomponents,
+                1, output.cs.nofcomponents);
+
+            Matrix sourceTensor(
+                1, output.cs.nofcomponents,
+                1, output.cs.nofcomponents);
+
+            cloneTensor = 0.0;
+            sourceTensor = 0.0;
+
+for (int i = 0; i <= 45; ++i)
+{
+    totalDx(i) += dx(i);
+    totalDy(i) += dy(i);
+    totalDz(i) += dz(i);
+}
+            // Construct reciprocal phonon <-> magnetic interactions.
+            for (int lm = 0; lm < 27; ++lm)
+            {
+                const int vectorIndex = cfIndices[lm];
+                const int operatorIndex =
+                    vectorIndex + operatorOffset;
+
+                const double values[3] = {
+    -dx(vectorIndex),
+    -dy(vectorIndex),
+    -dz(vectorIndex)
+};
+
+                for (int axis = 1; axis <= 3; ++axis)
+                {
+                    // Magnetic clone -> phonon source.
+                    cloneTensor(operatorIndex, axis) = values[axis-1];
+
+                    // Phonon source -> magnetic clone.
+                    sourceTensor(axis, operatorIndex) = values[axis-1];
+                }
+            }
+
+            // Add the clone -> source interaction.
+            int sourceSublattice = sourceAtom;
+
+            const int cloneParameterIndex =
+                clone->addpar(
+                    dabcClone,
+                    drClone,
+                    sourceSublattice);
+
+            clone->jij[cloneParameterIndex] = cloneTensor;
+
+            // Add the reciprocal source -> clone interaction.
+            int cloneSublattice = cloneAtom;
+
+            const int sourceParameterIndex =
+                source->addpar(
+                    dabcSource,
+                    drSource,
+                    cloneSublattice);
+
+            source->jij[sourceParameterIndex] = sourceTensor;
+
+            // Absolute Cartesian position of the charge source.
+            const double Rx =
+                centralCartesian(1) + neighbour.dx;
+            const double Ry =
+                centralCartesian(2) + neighbour.dy;
+            const double Rz =
+                centralCartesian(3) + neighbour.dz;
+
+
+            // Accumulate Gcfph. The wrapper derivative is positive;
+            // this is equivalent to -R times the negative derivative
+            // stored by pointc in its derivative file.
+            for (int lm = 0; lm < 27; ++lm)
+            {
+                const int vectorIndex = cfIndices[lm];
+                const int operatorIndex =
+                    vectorIndex + operatorOffset;
+
+                const double ddx = dx(vectorIndex);
+                const double ddy = dy(vectorIndex);
+                const double ddz = dz(vectorIndex);
+
+                (*clone->G)(1,operatorIndex) -= Rx * ddx / a0;
+(*clone->G)(2,operatorIndex) -= Ry * ddy / a0;
+(*clone->G)(3,operatorIndex) -= Rz * ddz / a0;
+
+(*clone->G)(4,operatorIndex) -=
+    0.5 * (Ry * ddz + Rz * ddy) / a0;
+
+(*clone->G)(5,operatorIndex) -=
+    0.5 * (Rx * ddz + Rz * ddx) / a0;
+
+(*clone->G)(6,operatorIndex) -=
+    0.5 * (Rx * ddy + Ry * ddx) / a0;
+            }
+        }
+
+const double Rx = centralCartesian(1);
+const double Ry = centralCartesian(2);
+const double Rz = centralCartesian(3);
+
+for (int lm = 0; lm < 27; ++lm)
+{
+    const int vectorIndex = cfIndices[lm];
+    const int operatorIndex = vectorIndex + operatorOffset;
+
+    const double ddx = totalDx(vectorIndex);
+    const double ddy = totalDy(vectorIndex);
+    const double ddz = totalDz(vectorIndex);
+
+    (*clone->G)(1,operatorIndex) += Rx * ddx / a0;
+    (*clone->G)(2,operatorIndex) += Ry * ddy / a0;
+    (*clone->G)(3,operatorIndex) += Rz * ddz / a0;
+
+    (*clone->G)(4,operatorIndex) +=
+        0.5 * (Ry * ddz + Rz * ddy) / a0;
+
+    (*clone->G)(5,operatorIndex) +=
+        0.5 * (Rx * ddz + Rz * ddx) / a0;
+
+    (*clone->G)(6,operatorIndex) +=
+        0.5 * (Rx * ddy + Ry * ddx) / a0;
+}
+// Add the zero-valued interaction between the original phonon
+// site and its magnetic clone. The clone is displaced by 0.1 Å
+// along conventional c.
+jjjpar *original = output.jjj[originalAtom];
+
+if (original == NULL)
+    throw std::runtime_error(
+        "CFPh: missing original phonon site");
+
+Vector dabcOriginal(1,3), drOriginal(1,3);
+Vector dabcCloneOriginal(1,3), drCloneOriginal(1,3);
+
+dabcOriginal(1) = 0.0;
+dabcOriginal(2) = 0.0;
+dabcOriginal(3) = shiftDc;
+
+drOriginal = shiftCartesian;
+
+dabcCloneOriginal = dabcOriginal;
+dabcCloneOriginal *= -1.0;
+
+drCloneOriginal = drOriginal;
+drCloneOriginal *= -1.0;
+
+Matrix cloneTensor(
+    1, output.cs.nofcomponents,
+    1, output.cs.nofcomponents);
+
+Matrix sourceTensor(
+    1, output.cs.nofcomponents,
+    1, output.cs.nofcomponents);
+
+cloneTensor = 0.0;
+sourceTensor = 0.0;
+
+// The final pointc derivative row is the sum of all
+// point-charge derivative rows.
+for (int lm = 0; lm < 27; ++lm)
+{
+    const int vectorIndex = cfIndices[lm];
+    const int operatorIndex =
+        vectorIndex + operatorOffset;
+
+    const double values[3] = {
+        totalDx(vectorIndex),
+        totalDy(vectorIndex),
+        totalDz(vectorIndex)
+    };
+
+    for (int axis = 1; axis <= 3; ++axis)
+    {
+        // Magnetic clone -> original phonon site.
+        cloneTensor(operatorIndex, axis) = values[axis-1];
+
+        // Original phonon site -> magnetic clone.
+        sourceTensor(axis, operatorIndex) = values[axis-1];
+    }
+}
+
+// Original phonon -> magnetic clone.
+int clonePairSublattice = cloneAtom;
+int clonePairIndex = original->addpar(
+    dabcOriginal, drOriginal, clonePairSublattice);
+
+original->jij[clonePairIndex] = sourceTensor;
+
+// Magnetic clone -> original phonon.
+int originalPairSublattice = originalAtom;
+int originalPairIndex = clone->addpar(
+    dabcCloneOriginal, drCloneOriginal, originalPairSublattice);
+
+clone->jij[originalPairIndex] = cloneTensor;
+
+    }
+
+    // noindexchange=0 lets jjjpar::save generate sparse indexexchange
+    // lists from the nonzero interaction-matrix elements.
+    output.save(outputFilename.c_str(), 0);
+}
 
 }

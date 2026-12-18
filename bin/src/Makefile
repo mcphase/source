@@ -231,16 +231,27 @@ mcdisp.o: mcdisp.c  myev.c mcdisp_intcalc.c mcdisp_output.c jq.hpp mdcf.hpp trs_
 cond.o: cond.c paramete.hpp martin.h
 	$(CCC) $(CFLAGS) $<
 
-makenn.o:  makenn.cpp 
+makenn.o: makenn.cpp makenn_pointc.hpp makenn_cfph_sites.hpp \
+          makenn_options.hpp makenn_neighbours.hpp makenn_output.hpp \
+          makenn_bvk.hpp
 	$(CCC) $(CFLAGS) $<
 
-makenn_options.o:  makenn_options.cpp 
+makenn_pointc.o: makenn_pointc.cpp makenn_pointc.hpp pointc_lib.hpp
 	$(CCC) $(CFLAGS) $<
 
-makenn_neighbours.o:  makenn_neighbours.cpp 
+makenn_cfph_sites.o:  makenn_cfph_sites.cpp makenn_cfph_sites.hpp
 	$(CCC) $(CFLAGS) $<
 
-makenn_output.o: makenn_output.cpp makenn_output.hpp makenn_neighbours.hpp
+makenn_options.o:  makenn_options.cpp makenn_options.hpp
+	$(CCC) $(CFLAGS) $<
+
+makenn_bvk.o:  makenn_bvk.cpp makenn_bvk.hpp
+	$(CCC) $(CFLAGS) $<
+
+makenn_neighbours.o:  makenn_neighbours.cpp makenn_neighbours.hpp
+	$(CCC) $(CFLAGS) $<
+
+makenn_output.o: makenn_output.cpp makenn_output.hpp makenn_neighbours.hpp makenn_pointc.hpp
 	$(CCC) $(CFLAGS) $<
 
 clusterize.o: clusterize.c par.hpp martin.h jjjpar.hpp myev.h
@@ -266,6 +277,9 @@ densplt.o:  densplt.c plt_func.c density.hpp martin.h vector.h jjjpar.hpp graphi
 
 pointc.o:  pointc.c  martin.h vector.h ionpars.hpp jjjpar.hpp ../../version
 	$(CCC) $(CFLAGS) $<
+
+pointc_lib.o: pointc.c martin.h vector.h ionpars.hpp jjjpar.hpp ../../version
+	$(CCC) $(CFLAGS) -DMAKENN_POINTC_LIBRARY -o $@ $<
 
 formfactor.o:  formfactor.c  martin.h vector.h ionpars.hpp jjjpar.hpp
 	$(CCC) $(CFLAGS) $<
@@ -325,7 +339,7 @@ ip.o: ionpars.cpp
 	@echo Linking ../jjj2j
 	@$(LINKER)  -Wall  -o ../jjj2j $^ $(LFLAGS)
 
-../makenn$(EXE): makenn.o makenn_options.o makenn_neighbours.o makenn_output.o $(VOBS) martin.o par.o  jjjpar.o mathparser.o ionpars.o $(FUNCTIONOBJS) myev.o  $(CFIELDOBJS)   perlparse.o
+../makenn$(EXE): makenn.o makenn_cfph_sites.o makenn_options.o makenn_neighbours.o makenn_output.o makenn_bvk.o makenn_pointc.o pointc_lib.o $(VOBS) martin.o par.o jjjpar.o mathparser.o ionpars.o $(FUNCTIONOBJS) myev.o $(CFIELDOBJS) perlparse.o
 	@echo Linking ../makenn
 	@$(LINKER)  -Wall  -o ../makennn $^  $(LFLAGS)
 

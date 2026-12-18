@@ -6,13 +6,15 @@
 #include "par.hpp"
 #include "makenn_neighbours.hpp"
 #include "makenn_options.hpp"
+#include "makenn_cfph_sites.hpp"
+#include "makenn_pointc.hpp"
 
 namespace makenn
 {
-
 void writePointChargeFiles(
     par &parameters,
     const NeighbourGenerator &generator,
+    const Options &options,
     const std::string &outputDirectory = "results");
 
 void writeExchangeFile(
@@ -20,6 +22,13 @@ void writeExchangeFile(
     const NeighbourGenerator &generator,
     const Options &options,
     const std::string &outputFilename = "results/makenn.j");
+
+void writeCfphInteractionFile(
+    par &parameters,
+    const NeighbourGenerator &generator,
+    const CfphSiteMap &siteMap,
+    const std::string &outputFilename = "results/makenn.j",
+    const CfphScreening *screening = NULL);
 
 }
 

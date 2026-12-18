@@ -194,6 +194,7 @@ void calcCEFpar(double & q0,double & q2,double & q4,double & q6,double & x ,doub
 // now Blm=-e^2 <r^l> theta_l 4pi*q*|plm|*Zlm(Omegai)/[r^(l+1)(2l+1)]
 }
 
+#ifndef MAKENN_POINTC_LIBRARY
 /**********************************************************************/
 // main program
 int main (int argc, char **argv)
@@ -626,6 +627,8 @@ fclose(table_file);
   fprintf(stderr,"#***********************************************************************\n");
 
 }
+
+#endif // MAKENN_POINTC_LIBRARY
 
 /* COMMENT COMMENT COMMENT COMMENT COMMENT !!!!!!!!!!!!!!!
 //REM q     ...........parameter - reduced charges [|e|]

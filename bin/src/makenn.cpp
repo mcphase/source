@@ -2,6 +2,10 @@
 #include "makenn_options.hpp"
 #include "makenn_neighbours.hpp"
 #include "makenn_output.hpp"
+#include "makenn_bvk.hpp"
+#include "makenn_pointc.hpp"
+#include "makenn_cfph_sites.hpp"
+
 #include <iostream>
 #include <iomanip>
 #include <vector>
@@ -11,9 +15,49 @@
 #include "martin.h"
 #include "par.hpp"
 #include "cryststruct.hpp"
+#include <map>
+#include <sstream>
+#include <stdexcept>
+
+
 
 using namespace makenn;
 
+void validateUniqueSipfFilenames(const par &parameters)
+{
+    std::map<std::string, int> firstAtom;
+
+    for (int atom = 1; atom <= parameters.cs.nofatoms; ++atom)
+    {
+        const char *filename =
+            parameters.jjj[atom]->sipffilename;
+
+        if (filename == NULL || filename[0] == '\0')
+        {
+            throw std::runtime_error(
+                "Missing SIPF filename for atom " +
+                std::to_string(atom));
+        }
+
+        const std::string name(filename);
+
+        std::map<std::string, int>::const_iterator it =
+            firstAtom.find(name);
+
+        if (it != firstAtom.end())
+        {
+            std::ostringstream message;
+            message << "Error makenn: SIPF filename '"
+                    << name << "' is assigned to both atom "
+                    << it->second << " and atom " << atom
+                    << ". Each atom must have a unique SIPF filename.";
+
+            throw std::runtime_error(message.str());
+        }
+
+        firstAtom[name] = atom;
+    }
+}
 // ------------------------------------------------------------
 // Print crystal geometry in the same convention as makenn.pl
 // ------------------------------------------------------------
@@ -92,6 +136,32 @@ static void printCrystalDiagnostics(cryststruct &cs,
 
 }
 
+static void testPointcDerivatives(ionpars *iops)
+{
+    PointChargeDerivatives d = calculatePointChargeDerivatives(
+        3.0, 3.0, 3.0, 3.0,
+        -1.238125, -2.144495, -0.729173,
+        iops);
+
+    const int indices[] = {0, 1, 2, 3, 4, 5};
+
+    std::cout << std::setprecision(10);
+
+    std::cout << "\nBlm derivatives:\n";
+    for (int i : indices)
+        std::cout << i << "  "
+                  << d.dBlmDx(i) << "  "
+                  << d.dBlmDy(i) << "  "
+                  << d.dBlmDz(i) << '\n';
+
+    std::cout << "\nLlm derivatives:\n";
+    for (int i : indices)
+        std::cout << i << "  "
+                  << d.dLlmDx(i) << "  "
+                  << d.dLlmDy(i) << "  "
+                  << d.dLlmDz(i) << '\n';
+}
+
 // ------------------------------------------------------------
 // Main
 // ------------------------------------------------------------
@@ -105,6 +175,10 @@ int main(int argc, char **argv)
         par parameters("./mcphas.j",
                        options.interaction.verbose);
 
+if (options.interaction.bvkEnabled)
+{
+    validateBvkModules(parameters);
+}
         cryststruct &cs = parameters.cs;
 
         if (cs.nofatoms <= 0)
@@ -117,6 +191,7 @@ int main(int argc, char **argv)
         {
             printCrystalDiagnostics(cs, options.rmax);
         }
+
 
         // ------------------------------------------------
         // Calculate translation limits using McPhase
@@ -160,12 +235,180 @@ if (options.interaction.verbose) {
 }
 
 neighbourGenerator.generate();
+CfphScreening screening;
+const CfphScreening *screeningPtr = NULL;
+
+if (options.interaction.cfphEnabled &&
+    !options.interaction.cfph.empty())
+{
+    screening = readCfphScreening(options.interaction.cfph);
+    screeningPtr = &screening;
+
+    std::cout << "Using CFPh screening file: "
+              << options.interaction.cfph << '\n';
+}
+if (options.interaction.cfphEnabled)
+{
+    makenn::CfphSiteMap siteMap =
+        makenn::createCfphSites(parameters);
+
+    if (!siteMap.hasMagneticAtoms)
+        throw std::runtime_error(
+            "CFPh: no magnetic atoms found in the structure");
+
+    const std::vector<PointChargeFields> fields =
+    calculateCfphSiteFields(
+        parameters,
+        neighbourGenerator,
+        siteMap,
+        screeningPtr);
+
+    
+    for (std::size_t n = 0; n < siteMap.sites.size(); ++n)
+    {
+        const makenn::CfphSite &site = siteMap.sites[n];
+
+        jjjpar *clone = parameters.jjj[site.magneticAtom];
+
+        if (clone == NULL || clone->iops == NULL)
+            throw std::runtime_error(
+                "CFPh: magnetic clone has no ion parameters");
+
+        // The clone is neutral and must not contribute to neutron
+        // scattering from the original nucleus.
+        clone->charge = 0.0;
+        clone->SLR = 0.0;
+        clone->SLI = 0.0;
+        clone->DWF = 0.0;
+
+        // Store the calculated static crystal-field parameters.
+        clone->iops->Blm = 0.0;
+        clone->iops->Llm = 0.0;
+
+        for (int i = 0; i <= 45; ++i)
+        {
+            clone->iops->Blm(i) = fields[n].Blm(i);
+            clone->iops->Llm(i) = fields[n].Llm(i);
+        }
+
+        // The internal so1ion writer serializes both Blm and Llm.
+        // External modules need a different SIPF-writing path.
+        if (site.module != "so1ion")
+            throw std::runtime_error(
+                "CFPh: generated SIPF writing is currently implemented "
+                "only for so1ion; external module '" +
+                site.module + "' needs its own writer");
+
+        // Save only this clone. Do not call parameters.save_sipfs(),
+        // which would also rewrite the original SIPFs.
+        clone->save_sipf("./");
+    }
+if (options.interaction.cfphr)
+{
+    makenn::replaceOriginalMagneticSipfsWithPhonon(
+        parameters, siteMap);
+}
+makenn::writeCfphInteractionFile(
+    parameters,
+    neighbourGenerator,
+    siteMap,
+    "results/makenn.j",
+    screeningPtr);
+
+std::cout << "Wrote results/makenn.j\n";
+
+    std::cout << "\nCFPh magnetic sites: "
+              << siteMap.sites.size() << "\n";
+
+    for (std::size_t n = 0; n < siteMap.sites.size(); ++n)
+    {
+        const makenn::CfphSite &site = siteMap.sites[n];
+
+        std::cout << "Original atom " << site.originalAtom
+                  << ", magnetic clone " << site.magneticAtom
+                  << ": wrote "
+                  << parameters.jjj[site.magneticAtom]->sipffilename
+                  << "\n";
+    }
+
+    // Temporary stop: interaction tables and final structure
+    // are the next CFPh implementation step.
+    return 0;
+}
+
 neighbourGenerator.printNeighbourCounts(std::cout);
+
+// ------------------------------------------------
+// Read BvK spring constants (temporary test)
+// ------------------------------------------------
+
+if (options.interaction.bvkEnabled)
+{
+    if (options.interaction.bvk.empty())
+    {
+        throw std::runtime_error(
+            "BvK default spring generation is not implemented yet");
+    }
+
+    std::vector<SpringConstant> springs =
+        readBvkSpringFile(options.interaction.bvk);
+
+    std::cout << "\nBvK spring constants read: "
+              << springs.size() << '\n';
+
+    std::size_t totalMatches = 0;
+
+calculateBvk(parameters, neighbourGenerator, springs);
+
+for (int atom = 1; atom <= parameters.cs.nofatoms; ++atom)
+{
+    const Vector &mp = parameters.jjj[atom]->MODPARS;
+
+    std::cout << "atom " << atom << ": ";
+    for (int i = 2; i <= 7; ++i)
+        std::cout << mp(i) << (i == 7 ? '\n' : ' ');
+}
+
+// Print upper triangle of Cel.
+std::cout << "\nBvK Cel:\n";
+
+for (int i = 1; i <= 6; ++i)
+{
+    for (int j = i; j <= 6; ++j)
+        std::cout << i << " " << j << " "
+                  << parameters.Cel(i,j) << "\n";
+}
+
+// Print G for the first atom.
+std::cout << "\nBvK G, atom 1:\n";
+
+for (int i = 1; i <= 6; ++i)
+{
+    for (int j = 1; j <= 3; ++j)
+       std::cout << (*parameters.jjj[1]->G)(i,j) << " ";
+    std::cout << "\n";
+}
+
+
+
+std::cout << "\nTotal BvK spring matches: "
+          << totalMatches << '\n';
+
+validateUniqueSipfFilenames(parameters);
+parameters.save_sipfs("./");
+
+    
+}
+
+
+
+
+
 
 if (!options.interaction.npc)
 {
     makenn::writePointChargeFiles(
-        parameters, neighbourGenerator, "results");
+        parameters, neighbourGenerator,options, "results");
 }
 
 makenn::writeExchangeFile(
@@ -184,3 +427,4 @@ makenn::writeExchangeFile(
 
     return 0;
 }
+

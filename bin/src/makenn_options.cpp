@@ -476,7 +476,18 @@ void CommandLine::validate(Options &options)
     if (o.cfphEnabled &&
         (models > 0 || tables > 0))
         error("-cfph cannot be combined with exchange or table models");
+    
+    if (o.cfphr && !o.cfphEnabled)
+    {
+        error("-r can only be used together with -cfph");
+    }
 
+    if (o.bvkEnabled &&
+        (o.cfphEnabled || models > 0 || tables > 0))
+    {
+        error("-bvk cannot be combined with -cfph, "
+              "exchange parametrizations or interaction tables");
+    }
 }
 
 

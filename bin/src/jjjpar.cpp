@@ -651,29 +651,48 @@ void jjjpar::save_sipf(FILE * fout)
            //break;
            {char clustsavfile[MAXNOFCHARINLINE];snprintf(clustsavfile,MAXNOFCHARINLINE,"results/_%s",clusterfilename);
            (*clusterpars).save(clustsavfile,0);
-           (*clusterpars).save_sipfs("results/_");}
-   default: // in case of external single ion module just save a copy of the input file 
-            // however, substitute some variables such as CHARGE nof_electrons MODPARS magnetic
-             char *token;//double dummy;
-            for (std::string line; std::getline(ss, line, '\n');)
-            {//const char * instr = line.c_str();//
-             strcpy(instr,line.data());
-             
-           //cfin=fopen_errchk(sipffilename,"rb");
-          //while(feof(cfin)==false){fgets(instr, MAXNOFCHARINLINE, cfin);}
-                      // strip /r (dos line feed) from line if necessary
-                      while ((token=strchr(instr,'\r'))!=NULL){*token=' ';}
-                      setvar(instr,"CHARGE",charge);double dmag=(double)magnetic;
-                      setvar(instr,"MAGNETIC",dmag);double nofe=(double)nof_electrons;
-                      setvar(instr,"nof_electrons",nofe);
-//if(strstr (instr, "CHARGE")!=NULL){printf("%s\n",instr);}
-                      fprintf(fout,"%s\n",instr);
-                                    }
-           // rewind the stringstream ss for next use..
-           ss.clear(); // clear the `failbit` and `eofbit`
-           ss.seekg(0); // rewind
-           //fclose(cfin);
-   }
+           (*clusterpars).save_sipfs("results/_");}   
+default:
+    // In case of external single ion module just save a copy
+    // of the input file; however, substitute variables such as
+    // CHARGE, nof_electrons, MODPARS and MAGNETIC.
+
+    char *token;
+
+    for (std::string line; std::getline(ss, line, '\n');)
+    {
+        strcpy(instr, line.c_str());
+
+        // Strip DOS line endings.
+        while ((token = strchr(instr, '\r')) != NULL)
+            *token = ' ';
+
+        setvar(instr, "CHARGE", charge);
+
+        double dmag = (double)magnetic;
+        setvar(instr, "MAGNETIC", dmag);
+
+        double nofe = (double)nof_electrons;
+        setvar(instr, "nof_electrons", nofe);
+
+        // Substitute all MODPAR values from memory.
+        for (int i = 1; i <= MODPARS.Hi(); ++i)
+        {
+            char name[32];
+            sprintf(name, "MODPAR%d", i);
+            setvar(instr, name, MODPARS(i));
+        }
+
+        fprintf(fout, "%s\n", instr);
+    }
+
+    // Rewind the stringstream for next use.
+    ss.clear();
+    ss.seekg(0);
+    break;
+}
+
+
 
   if(module_type>0&&module_type!=cluster) // in case of internal modules save common information
    {fprintf(fout,"CHARGE=%g\n",charge);
