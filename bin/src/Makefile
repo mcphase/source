@@ -341,7 +341,7 @@ ip.o: ionpars.cpp
 
 ../makenn$(EXE): makenn.o makenn_cfph_sites.o makenn_options.o makenn_neighbours.o makenn_output.o makenn_bvk.o makenn_pointc.o pointc_lib.o $(VOBS) martin.o par.o jjjpar.o mathparser.o ionpars.o $(FUNCTIONOBJS) myev.o $(CFIELDOBJS) perlparse.o
 	@echo Linking ../makenn
-	@$(LINKER)  -Wall  -o ../makennn $^  $(LFLAGS)
+	@$(LINKER)  -Wall  -o ../makennp $^  $(LFLAGS)
 
 ../mcdiff$(EXE): mcdiff.o jjjpar.o mathparser.o martin.o myev.o perlparse.o $(VOBS) $(FUNCTIONOBJS) $(CFIELDOBJS) ionpars.o density.o spincf.o mfcf.o par.o inimcdiff.o
 	@echo Linking ../mcdiff

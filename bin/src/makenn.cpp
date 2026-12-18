@@ -18,7 +18,14 @@
 #include <map>
 #include <sstream>
 #include <stdexcept>
+#include <cstdio>
 
+#if defined(__linux__) || defined(__APPLE__)
+#include <glob.h>
+#else
+#include <io.h>
+#include <sys/types.h>
+#endif
 
 
 using namespace makenn;
@@ -135,31 +142,44 @@ static void printCrystalDiagnostics(cryststruct &cs,
 
 
 }
-
-static void testPointcDerivatives(ionpars *iops)
+namespace
 {
-    PointChargeDerivatives d = calculatePointChargeDerivatives(
-        3.0, 3.0, 3.0, 3.0,
-        -1.238125, -2.144495, -0.729173,
-        iops);
+void removePointChargeFiles()
+{
+    const std::string pattern = "results/makenn.a*.pc";
 
-    const int indices[] = {0, 1, 2, 3, 4, 5};
+#if defined(__linux__) || defined(__APPLE__)
+    glob_t matches;
+    const int result = glob(pattern.c_str(), 0, NULL, &matches);
 
-    std::cout << std::setprecision(10);
+    if (result == 0)
+    {
+        for (std::size_t i = 0; i < matches.gl_pathc; ++i)
+            std::remove(matches.gl_pathv[i]);
+    }
 
-    std::cout << "\nBlm derivatives:\n";
-    for (int i : indices)
-        std::cout << i << "  "
-                  << d.dBlmDx(i) << "  "
-                  << d.dBlmDy(i) << "  "
-                  << d.dBlmDz(i) << '\n';
+    globfree(&matches);
+#else
+    struct _finddata_t entry;
+    const intptr_t handle = _findfirst(pattern.c_str(), &entry);
 
-    std::cout << "\nLlm derivatives:\n";
-    for (int i : indices)
-        std::cout << i << "  "
-                  << d.dLlmDx(i) << "  "
-                  << d.dLlmDy(i) << "  "
-                  << d.dLlmDz(i) << '\n';
+    if (handle != -1)
+    {
+        do
+        {
+            if (!(entry.attrib & _A_SUBDIR))
+            {
+                const std::string filename =
+                    "results/" + entry.name;
+                std::remove(filename.c_str());
+            }
+        }
+        while (_findnext(handle, &entry) == 0);
+
+        _findclose(handle);
+    }
+#endif
+}
 }
 
 // ------------------------------------------------------------
@@ -313,7 +333,7 @@ makenn::writeCfphInteractionFile(
     neighbourGenerator,
     siteMap,
     "results/makenn.j",
-    screeningPtr);
+    screeningPtr,options.interaction.distances);
 
 std::cout << "Wrote results/makenn.j\n";
 
@@ -342,13 +362,10 @@ neighbourGenerator.printNeighbourCounts(std::cout);
 // Read BvK spring constants (temporary test)
 // ------------------------------------------------
 
-if (options.interaction.bvkEnabled)
+if (options.interaction.bvkEnabled &&
+    !options.interaction.bvk.empty())
 {
-    if (options.interaction.bvk.empty())
-    {
-        throw std::runtime_error(
-            "BvK default spring generation is not implemented yet");
-    }
+   
 
     std::vector<SpringConstant> springs =
         readBvkSpringFile(options.interaction.bvk);
@@ -415,7 +432,16 @@ makenn::writeExchangeFile(
     parameters,
     neighbourGenerator,
     options,
+static_cast<int>(nmin(1)),
+static_cast<int>(nmin(2)),
+static_cast<int>(nmin(3)),
+static_cast<int>(nmax(1)),
+static_cast<int>(nmax(2)),
+static_cast<int>(nmax(3)),
     "results/makenn.j");
+
+if (options.interaction.npc)
+    removePointChargeFiles();
     }
     catch (const std::exception &e)
     {

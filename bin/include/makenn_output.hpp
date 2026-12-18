@@ -11,6 +11,7 @@
 
 namespace makenn
 {
+
 void writePointChargeFiles(
     par &parameters,
     const NeighbourGenerator &generator,
@@ -21,6 +22,8 @@ void writeExchangeFile(
     par &parameters,
     const NeighbourGenerator &generator,
     const Options &options,
+    int n1min, int n2min, int n3min,
+    int n1max, int n2max, int n3max,
     const std::string &outputFilename = "results/makenn.j");
 
 void writeCfphInteractionFile(
@@ -28,7 +31,8 @@ void writeCfphInteractionFile(
     const NeighbourGenerator &generator,
     const CfphSiteMap &siteMap,
     const std::string &outputFilename = "results/makenn.j",
-    const CfphScreening *screening = NULL);
+    const CfphScreening *screening = NULL,
+    bool distances = false);
 
 }
 

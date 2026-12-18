@@ -654,14 +654,14 @@ if(rml<1){fprintf(stderr,"ERROR removing compoments in parameter set: rml=%i <1 
 }
 
 //save to file
-void par::save (const char * filename,int  noindexchange)
-{ FILE * fout;
-  fout = fopen_errchk (filename, "w");
-  save (fout,noindexchange);
-  fclose(fout);
+void par::save(const char * filename, int noindexchange,
+               bool pd, bool ps)
+{
+    FILE * fout;
+    fout = fopen_errchk(filename, "w");
+    save(fout, noindexchange, pd, ps);
+    fclose(fout);
 }
-
-
 
 void par::save (FILE * file,int  noindexchange,bool pd, bool ps)
 { int i;

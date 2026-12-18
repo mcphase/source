@@ -673,6 +673,7 @@ if ($rfunc&&$rfuncheader){if($rkky<4){print ff $r." ".$jaa." 1\n";}else{print ff
               my $rr=sqrt(($rvec->at(0)+$dx)*($rvec->at(0)+$dx)+($rvec->at(1)+$dy)*($rvec->at(1)+$dy)+($rvec->at(2)+$dz)*($rvec->at(2)+$dz));
               my ($intd) = getinteraction($Gdum,$gJ,$gJ[$nz],$sipffilename,$sipf_file[$nz],$rr,$rvec->at(0)+$dx,$rvec->at(1)+$dy,$rvec->at(2)+$dz);
               my ($Gdum,$djaa,$djab,$djac,$djba,$djbb,$djbc,$djca,$djcb,$djcc) = @{$intd};
+               $jaa=($djaa-$jaa)/$delta;
                $jab=($djab-$jab)/$delta;
                $jac=($djac-$jac)/$delta;
 

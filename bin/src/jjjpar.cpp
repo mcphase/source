@@ -27,7 +27,13 @@
 #include "jjjpar_intmod_cluster.cpp"   // some functions for module_type=5
 
 
- 
+ static void printExchangeValue(FILE *file, double value)
+{
+    if (value == 0.0)
+        fprintf(file, " 0");
+    else
+        fprintf(file, " %-+8.6e", value);
+}
 
 
 /************************************************************************************/
@@ -473,8 +479,8 @@ void jjjpar::save(FILE * file,int & noindexchange,bool pd, bool ps)
    if(pd)fprintf(file,"%-+8.6g ",Norm(dr[i]));
    fprintf(file,"%-+8.6g %-+8.6g %-+8.6g  ",myround(dn[i](1)),myround(dn[i](2)),myround(dn[i](3)));
    for(i1=1;i1<=npairs;++i1){
-   if(n1[i1]<0){if(symmetric==0){fprintf(file," %-+8.6e",jij[i](-n1[i1],-n2[i1]));}} // print lower triangle only if nonsymmetric exchange
-   else{  fprintf(file," %-+8.6e",jij[i](n1[i1],n2[i1]));}
+   if(n1[i1]<0){if(symmetric==0){printExchangeValue(file,jij[i](-n1[i1],-n2[i1]));}} // print lower triangle only if nonsymmetric exchange
+   else{  printExchangeValue(file,jij[i](n1[i1],n2[i1]));}
   }  fprintf(file,"\n");
   }
 }
@@ -495,11 +501,11 @@ else
   // 11 22 33 44 55 12 21 13 31 14 41 15 51 23 32 24 42 25 52 34 43 35 53 45 54 (5x5 matrix)
   // etc ...
   //save diagonal components of exchange matrix
-  for(i1=1;i1<=nofcomponents;++i1){fprintf(file," %-+8.6e",jij[i](i1,i1));}
+  for(i1=1;i1<=nofcomponents;++i1){printExchangeValue(file,jij[i](i1,i1));}
   //save off-diagonal components of exchange matrix (if required)
   if (diagonalexchange==0){for(i1=1;i1<=nofcomponents-1;++i1)
                               {for(j1=i1+1;j1<=nofcomponents;++j1)
-                               {fprintf(file," %-+8.6e %-+8.6e",jij[i](i1,j1),jij[i](j1,i1));
+                               {printExchangeValue(file,jij[i](i1,j1));printExchangeValue(file,jij[i](j1,i1));
 			       }
 			      }
                           }

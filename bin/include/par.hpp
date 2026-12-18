@@ -75,7 +75,7 @@ void print_interaction(FILE * fout,int & pa,int & pi,int & prl,int & prh,int & p
                   // prints interaction tensor (rows prl-prh,columns pcl-pch) pi of atom pa to fout
 void print_G(FILE * fout); 
                   // prints magnetoelastic interaction parameters to Fout
-void save(const char * filename,int  noindexchange); // save lattice, atoms and exchange parameters to file
+void save(const char * filename,int  noindexchange,bool pd = false, bool ps = false); // save lattice, atoms and exchange parameters to file
 void savelattice(FILE *fout);// save lattice to file
 void saveCel(FILE * file,bool inGPa); // save elastic constants to file in meV or GPa 
 void saveatoms(FILE *fout);// save atom positions and properties  to file
