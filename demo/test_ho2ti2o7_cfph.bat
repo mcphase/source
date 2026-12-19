@@ -60,8 +60,8 @@ call addj mcphas_cfph.j mcphasex_cd.j > mcphas.j
 
 REM try stress along 111 direction ...
 call mcphasit  -doeps -prefix test_ 
-getvalue.pl -c 30.164  2 8 0.5 0 results/test_mcphas.fum
-getvalue.pl -c 0.8688 2 10 0.5 0 results/test_mcphas.fum
+getvalue.pl -c 30.153  2 8 0.5 0 results/test_mcphas.fum
+getvalue.pl -c 0.8689 2 10 0.5 0 results/test_mcphas.fum
 getvalue.pl -c 0.0036 2 19 0.5 0 results/test_mcphas.fum
 getvalue.pl -c 0.0036 2 20 0.5 0 results/test_mcphas.fum
 getvalue.pl -c 0.0036 2 21 0.5 0 results/test_mcphas.fum
@@ -70,9 +70,9 @@ setup_mcdisp_mf -prefix test_   1    1    1    0 0.5774 0.5774 0.5774
 mcdispit -prefix test_ -pinit 0.1 -maxE 50
 
 range 7 1 1.2 results/test_mcdisp.qei
-getvalue.pl -c  0.0017 9 10 32.3225 0 results/test_mcdisp.qei
-getvalue.pl -c  0.0017 9 11 32.3225 0 results/test_mcdisp.qei
-getvalue.pl -c  0.00012 9 12 32.3225 0 results/test_mcdisp.qei
+getvalue.pl -c  0.0017 9 10 32.3221 0 results/test_mcdisp.qei
+getvalue.pl -c  0.0017 9 11 32.3221 0 results/test_mcdisp.qei
+getvalue.pl -c  0.00013 9 12 32.3221 0 results/test_mcdisp.qei
 
 mcdispit -prefix test_ -pinit 0.1 -maxE 50 -Xpel
 

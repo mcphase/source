@@ -222,20 +222,20 @@ static std::string analyticInteractionMetadata(
     switch (model)
     {
     case ExchangeModel::Dipole:
-        metadata << "#! interaction=dipole\n"
-                 << "#! formula=classical_dipole_dipole\n";
+        metadata << "# interaction=dipole\n"
+                 << "# formula:classical_dipole_dipole\n";
         break;
 
     case ExchangeModel::Rkky:
-        metadata << "#! interaction=rkky\n"
-                 << "#! formula=J(R)=A*cos(2*kf*R)/(2*kf*R)^3\n"
+        metadata << "# interaction=rkky\n"
+                 << "# formula:J(R)=A*cos(2*kf*R)/(2*kf*R)^3\n"
                  << "#! A=" << pars.at(0) << " A_unit=meV\n"
                  << "#! kf=" << pars.at(1) << " kf_unit=1/A\n";
         break;
 
     case ExchangeModel::Rkky3d:
-        metadata << "#! interaction=rkky3d\n"
-                 << "#! formula=J(R)=A*cos(2*u)/(2*u)^3,"
+        metadata << "# interaction=rkky3d\n"
+                 << "# formula:J(R)=A*cos(2*u)/(2*u)^3,"
                     " u=sqrt(kx^2*dx^2+ky^2*dy^2+kz^2*dz^2)\n"
                  << "#! A=" << pars.at(0) << " A_unit=meV\n"
                  << "#! kx=" << pars.at(1) << " kx_unit=1/A\n"
@@ -244,16 +244,16 @@ static std::string analyticInteractionMetadata(
         break;
 
     case ExchangeModel::Rkkz:
-        metadata << "#! interaction=rkkz\n"
-                 << "#! formula=J(R)=A*[sin(2*u)-2*u*cos(2*u)]/(2*u)^4,"
+        metadata << "# interaction=rkkz\n"
+                 << "# formula:J(R)=A*[sin(2*u)-2*u*cos(2*u)]/(2*u)^4,"
                     " u=kf*R\n"
                  << "#! A=" << pars.at(0) << " A_unit=meV\n"
                  << "#! kf=" << pars.at(1) << " kf_unit=1/A\n";
         break;
 
     case ExchangeModel::Rkkz3d:
-        metadata << "#! interaction=rkkz3d\n"
-                 << "#! formula=J(R)=A*[sin(2*u)-2*u*cos(2*u)]/(2*u)^4,"
+        metadata << "# interaction=rkkz3d\n"
+                 << "# formula:J(R)=A*[sin(2*u)-2*u*cos(2*u)]/(2*u)^4,"
                     " u=sqrt(kx^2*dx^2+ky^2*dy^2+kz^2*dz^2)\n"
                  << "#! A=" << pars.at(0) << " A_unit=meV\n"
                  << "#! kx=" << pars.at(1) << " kx_unit=1/A\n"
@@ -262,8 +262,8 @@ static std::string analyticInteractionMetadata(
         break;
 
     case ExchangeModel::Rkkynest:
-        metadata << "#! interaction=rkkynest\n"
-                 << "#! formula=J(R)=A/R^3*sum_n[cos(Q_n.R)/|Q_n|^3]\n"
+        metadata << "# interaction=rkkynest\n"
+                 << "# formula:J(R)=A/R^3*sum_n[cos(Q_n.R)/|Q_n|^3]\n"
                  << "#! A=" << pars.at(0) << " A_unit=meV\n";
         for (std::size_t i = 1; i + 2 < pars.size(); i += 3)
         {
@@ -275,16 +275,16 @@ static std::string analyticInteractionMetadata(
         break;
 
     case ExchangeModel::Kaneyoshi:
-        metadata << "#! interaction=kaneyoshi\n"
-                 << "#! formula=J(R)=A[-(R/D)^2+(R/D)^4]*exp[-alpha*(R/D)^2]\n"
+        metadata << "# interaction=kaneyoshi\n"
+                 << "# formula:J(R)=A[-(R/D)^2+(R/D)^4]*exp[-alpha*(R/D)^2]\n"
                  << "#! A=" << pars.at(0) << " A_unit=meV\n"
                  << "#! D=" << pars.at(1) << " D_unit=A\n"
                  << "#! alpha=" << pars.at(2) << '\n';
         break;
 
     case ExchangeModel::Kaneyoshi3d:
-        metadata << "#! interaction=kaneyoshi3d\n"
-                 << "#! formula=J=A*(-t+t^2)*exp(-alpha*t),"
+        metadata << "# interaction=kaneyoshi3d\n"
+                 << "# formula:J=A*(-t+t^2)*exp(-alpha*t),"
                     " t=dx^2/Dx^2+dy^2/Dy^2+dz^2/Dz^2\n"
                  << "#! A=" << pars.at(0) << " A_unit=meV\n"
                  << "#! Dx=" << pars.at(1) << " Dx_unit=A\n"
@@ -1189,12 +1189,44 @@ if (o.bvkEnabled)
     }
 
    std::ostringstream metadata;
-metadata << "#! interaction=bvk\n"
-         << "#! formula=Born-von-Karman spring model\n"
+metadata << "# interaction=bvk\n"
+         << "# formula:Born-von-Karman spring model\n"
          << "#! spring_file=" << o.bvk << "\n";
 
 output.save(
     outputFilename.c_str(), 1, o.distances, false, metadata.str());
+FILE *celFile = std::fopen("results/makenn.Cel", "w");
+
+if (celFile == nullptr)
+{
+    throw std::runtime_error(
+        "Cannot create results/makenn.Cel");
+}
+
+const double pVolume = output.cs.pVol();
+
+std::fprintf(celFile,
+    "#! Primitive Unit Cell Volume [A^3]: pVol=%.12g\n",
+    pVolume);
+
+std::fprintf(celFile,
+    "# Nonzero ''Elastic constants'' [meV per primitive crystal unit cell]\n"
+    "# Note - these are NOT the elastic constants which can be measured\n"
+    "# (see manual section Crystal Field Phonon Interaction - Elastic Energy!)\n"
+    "# because a homogeneous strain is assumed within the unit cell\n"
+    "# - relaxing phonon displacements will yield smaller elastic constants\n"
+    "# which can be compared to experiment, use mcphasit to do a calculation\n");
+
+output.saveCel(celFile, false);
+
+const double confact =
+    0.1e22 * 1.6021766339999e-22 / pVolume;
+
+std::fprintf(celFile,
+    "#! unit conversion: 1 meV/Primitive Unit Cell Volume =%.12g GPa\n",
+    confact);
+
+std::fclose(celFile);
     return;
 }
 
@@ -1311,8 +1343,8 @@ const double r2 = ion->iops->r2;
 
     std::ostringstream metadata;
 metadata << std::setprecision(17)
-         << "#! interaction=quadrupolar\n"
-         << "#! formula=quadrupolar_interaction(r,alpha,R2)\n"
+         << "# interaction=quadrupolar\n"
+         << "# formula:quadrupolar_interaction(r,alpha,R2)\n"
          << "#! alpha=" << alpha << '\n'
          << "#! R2=" << r2 << " R2_unit=A^2\n"
          << "#! components=8\n";
@@ -1588,26 +1620,26 @@ if (useTable)
     switch (kind)
     {
     case TableKind::E:
-        metadata << "#! interaction=table_e\n"
-                 << "#! formula=isotropic_exchange_J(R)\n"
+        metadata << "# interaction=table_e\n"
+                 << "# formula:isotropic_exchange_J(R)\n"
                  << "#! table_file=" << o.e << '\n';
         break;
 
     case TableKind::F:
-        metadata << "#! interaction=table_f\n"
-                 << "#! formula=isotropic_exchange_J(R,displacement)\n"
+        metadata << "# interaction=table_f\n"
+                 << "# formula:isotropic_exchange_J(R,displacement)\n"
                  << "#! table_file=" << o.f << '\n';
         break;
 
     case TableKind::Jp:
-        metadata << "#! interaction=table_jp\n"
-                 << "#! formula=directional_bilinear_exchange\n"
+        metadata << "# interaction=table_jp\n"
+                 << "# formula:directional_bilinear_exchange\n"
                  << "#! table_file=" << o.jp << '\n';
         break;
 
     case TableKind::Dm:
-        metadata << "#! interaction=table_dm\n"
-                 << "#! formula=Dzyaloshinskii_Moriya_exchange\n"
+        metadata << "# interaction=table_dm\n"
+                 << "# formula:Dzyaloshinskii_Moriya_exchange\n"
                  << "#! table_file=" << o.dm << '\n';
         break;
     }

@@ -172,34 +172,50 @@ void print_time_estimate_until_end(double ratio) //input :ratio = nofpointstodo 
 // set variable 'parameter'  in string instr (z.B. "blabla dmin=0.2 blabla") -
 // output: var ... value of parameter
 // returns 1 on error and 0 if successful
-int setvar(char * instr,const char * parameter,double & var)
-{//const char delimiters[] = " =:\n";
-  char *token,*td,*te;
-  
-// check if line is comment line -> if yes return 1
-if (instr[strspn(instr," \t")]=='#'&&instr[strspn(instr," \t#")]!='!') return 1; 
-                                 // .... however "#!" will be treated as comment with variable to be read
- 
-  if ((token = strstr (instr, parameter))==NULL) return 1; // parameter string not found
+int setvar(char *instr, const char *parameter, double &var)
+{
+    char *token, *td, *te;
 
-  if (token>instr&&1!=strspn(token-1," \t!?$%&*()[]{}\"��/><;@:=+-~|"))return 1; // no space etc before parameter
- td=instr;while ((te=strstr(td,"#!"))!=NULL){td=te+1;} // skip all "#!" signs and
- if ((td=strchr(td,'#'))!=NULL){if(td<token) return 1;} // check if comment sign "#" appears before parameter - if yes return 1
- 
-  //set parameter  
-  token+=strlen(parameter);
-  if (strstr (token, "=")==NULL) return 1;  // no '=' found after parameter string
-  while(strstr(token," ")==token||strstr(token,"\t")==token)++token;
-  if (strstr(token,"=")!=token) return 1; // there are other characters than tab or spaces between parameter and =
-   // now token is  at = 
- // fprintf(stderr,"setvar before substitution:%s\n",instr);
-  (*token)='\0';
-  te=token+1+strspn(token+1," \t");te+=strcspn(te," \t");
- // fprintf(stderr,"setvar instr=%i token=%i te=%i\n",instr,token,te);
-  if((*te)!='\0')  snprintf(token,MAXNOFCHARINLINE-(token-instr),"=%g%s",var,te);
-  else snprintf(token,MAXNOFCHARINLINE-(token-instr),"=%g",var);
- // fprintf(stderr,"setvar after substitution:%s\n",instr);
-  return 0;
+    if (instr[strspn(instr, " \t")] == '#' &&
+        instr[strspn(instr, " \t#")] != '!') return 1;
+
+    if ((token = strstr(instr, parameter)) == NULL) return 1;
+
+    if (token > instr &&
+        1 != strspn(token - 1, " \t!?$%&*()[]{}\"/><;@:=+-~|"))
+        return 1;
+
+    td = instr;
+    while ((te = strstr(td, "#!")) != NULL) td = te + 1;
+
+    if ((td = strchr(td, '#')) != NULL)
+        if (td < token) return 1;
+
+    token += strlen(parameter);
+
+    while (*token == ' ' || *token == '\t') ++token;
+
+    if (*token != '=') return 1;
+
+    char *valueStart = token + 1;
+    valueStart += strspn(valueStart, " \t");
+
+    char *valueEnd = valueStart;
+    valueEnd += strcspn(valueEnd, " \t");
+
+    // Preserve everything following the old value.
+    char suffix[MAXNOFCHARINLINE];
+    snprintf(suffix, sizeof(suffix), "%s", valueEnd);
+
+    // Construct the complete replacement in a separate buffer.
+    char replacement[MAXNOFCHARINLINE];
+    snprintf(replacement, sizeof(replacement), "=%g%s", var, suffix);
+
+    // Replace the original parameter assignment.
+    snprintf(token, MAXNOFCHARINLINE - (token - instr),
+             "%s", replacement);
+
+    return 0;
 }
 // same for int
 int setvar(char * instr,const char * parameter,int &  var)

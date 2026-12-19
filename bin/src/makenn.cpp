@@ -386,7 +386,21 @@ if (options.interaction.cfphEnabled)
 
         // Save only this clone. Do not call parameters.save_sipfs(),
         // which would also rewrite the original SIPFs.
-        clone->save_sipf("./");
+       
+const std::string sipfFilename = clone->sipffilename;
+const std::string sipfBasename =
+    sipfFilename.substr(sipfFilename.find_last_of("/\\") + 1);
+
+// Temporarily use the basename for writing the file.
+char *originalSipfFilename = clone->sipffilename;
+clone->sipffilename = new char[sipfBasename.size() + 1];
+std::strcpy(clone->sipffilename, sipfBasename.c_str());
+
+clone->save_sipf("./results/");
+
+// Restore the original filename for the makenn.j reference.
+delete[] clone->sipffilename;
+clone->sipffilename = originalSipfFilename;
     }
 if (options.interaction.cfphr)
 {
@@ -524,7 +538,17 @@ if (options.interaction.verbose)
         std::cout << " results/makenn.Cel (elastic constants)\n";
 }
 
-std::cout << " ************** end of program makenn **************\n";
+const InteractionOptions &interaction = options.interaction;
+
+const bool tableTemplate =
+    (interaction.eEnabled  && interaction.e.empty())  ||
+    (interaction.fEnabled  && interaction.f.empty())  ||
+    (interaction.jpEnabled && interaction.jp.empty()) ||
+    (interaction.dmEnabled && interaction.dm.empty()) ||
+    (interaction.bvkEnabled && interaction.bvk.empty());
+
+if (!tableTemplate)
+    std::cout << " ************** end of program makenn **************\n";
     }
     catch (const std::exception &e)
     {

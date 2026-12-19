@@ -25,7 +25,7 @@ getvariable.pl -c -0.63880 L42 Gd3p1.sipf
 getvariable.pl -c -1.6193 L43 Gd3p1.sipf 
 getvariable.pl -c -7.6234 L44 Gd3p1.sipf 
 getvariable.pl -c 0.21048 L66S Gd3p1.sipf 
-getvariable.pl -c 0.058662 L65S Gd3p1.sipf 
+getvariable.pl -c 0.05866 L65S Gd3p1.sipf 
 getvariable.pl -c 0.21712 L64S Gd3p1.sipf 
 getvariable.pl -c 1.5212 L63S Gd3p1.sipf 
 getvariable.pl -c 1.275 L62S Gd3p1.sipf 

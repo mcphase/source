@@ -58,33 +58,47 @@ my (@file) = @ARGV;
 
     
 
-    foreach(@file)
+        foreach (@file) {
+        my $filename = $_;
+        my $is_qei = ($filename =~ /\.qei$/i);
 
-    { print "#using data from file ".$_."\n";
-      print "#E(meV) Imag[barn/sr/f.u.]\n";
-     my ($data,$Limits) = get_detector_data_2D($_);
+printf "# Input file: %s\n# Reflection (h k l): %g %g %g\n",
+    $filename, $h, $k, $l;
 
-    $int=$data->slice("$intcol,:");
+        my ($data, $Limits) = get_detector_data_2D($filename);
+        next unless defined $data;
 
+        if ($is_qei) {
+            print "#E(meV) Imag_dip Imag Inuc [barn/sr/f.u.]\n";
 
+            for (my $kk = 0; $kk < ($data->dims)[1]; ++$kk) {
+                next unless abs($data->at(4, $kk) - $h) < $eps;
+                next unless abs($data->at(5, $kk) - $k) < $eps;
+                next unless abs($data->at(6, $kk) - $l) < $eps;
 
-    for ($kk=0;$kk<(($data->dims)[1]);++$kk)
+                printf "%.10g %.10g %.10g %.10g\n",
+                    $data->at(7, $kk),   # energy
+                    $data->at(8, $kk),   # Imag_dip
+                    $data->at(9, $kk),   # Imag
+                    $data->at(10, $kk);  # Inuc
+            }
+        }
+        else {
+            my ($intcol, $Ecol) = @{$Limits};
+            print "#E(meV) Imag[barn/sr/f.u.]\n";
 
-    {
+            my $int = $data->slice("$intcol,:");
 
-     if(($data->at(4,$kk))>$h-$eps&&($data->at(4,$kk))<$h+$eps){
+            for (my $kk = 0; $kk < ($data->dims)[1]; ++$kk) {
+                next unless abs($data->at(4, $kk) - $h) < $eps;
+                next unless abs($data->at(5, $kk) - $k) < $eps;
+                next unless abs($data->at(6, $kk) - $l) < $eps;
 
-     if(($data->at(5,$kk))>$k-$eps&&($data->at(5,$kk))<$k+$eps){
-
-     if(($data->at(6,$kk))>$l-$eps&&($data->at(6,$kk))<$l+$eps){
-
-          print $data->at($Ecol,$kk)." ".$int->at(0,$kk)."\n";
-
-     }}}
-
+                print $data->at($Ecol, $kk), " ", $int->at(0, $kk), "\n";
+            }
+        }
     }
 
-}
 
 # Get numerical data, reading it from file 
 
@@ -138,7 +152,29 @@ sub read_data_file_2D {
 
      while(<$hh>)
 
-     {next if /^\s*#/;
+     {
+
+     if ($file =~ /\.qei$/i) {
+         next if /^\s*#/;
+
+         my @v = split;
+
+         next unless @v >= 12;
+
+         # Skip rows where any intensity is the -1 sentinel.
+         next if grep { abs($_ + 1.0) < 1e-10 } @v[9..11];
+
+
+         # Keep Ha Hb Hc T h k l, then energy and the three intensities.
+         # Qinc (column 8) is omitted so h,k,l and energy occupy
+         # the same internal indices used by the .qom reader.
+         my @row = (@v[0..6], @v[8..11]);
+         push(@xlist, new PDL(@row));
+
+         next;
+     }
+
+      next if /^\s*#/;
 
       # detect > to see where int data starts [Ha Hb Hc T h k l en1 en2 en3 ... > int1 int2 int3 ...
 
@@ -161,22 +197,27 @@ sub read_data_file_2D {
       } 
 
       # extract en and int
+my $nenergy = ($x->dims)[0] - 8;
+my $nint    = ($xx->dims)[0];
+my $n       = $nenergy < $nint ? $nenergy : $nint;
 
-      for ($kk=8;$kk<(($x->dims)[0]);++$kk)
+if ($nenergy != $nint) {
+    warn "#Warning: energy/intensity count mismatch: "
+       . "$nenergy energies, $nint intensities;skipping line" . $x->slice("0:6") ." \n";
+} else
+{
+my $y = $x->slice("0:6");
 
-      {$y=$x->slice("0:6");
+for (my $i = 0; $i < $n; ++$i) {
+    my $z   = $x->slice((8 + $i) . ":" . (8 + $i));
+    my $int = $xx->slice($i . ":" . $i);
 
+    die "Undefined slice: i=$i, energies=$nenergy, intensities=$n\n"
+        unless defined($y) && defined($z) && defined($int);
 
-       #add xyz to piddle
-
-       $z=$x->slice($kk.":".$kk);
-
-       $int=$xx->slice(($kk-8).":".($kk-8));
-
-       push(@xlist,$y->append($z)->append($int));
-
-       $out=$y->append($z)->append($int);$out=~s/\[/ /g;$out=~s/\]/ /g;   
-       }
+    push(@xlist, $y->append($z)->append($int));
+}
+}
 
      }
 

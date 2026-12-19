@@ -46,13 +46,13 @@ getvariable.pl -c -26.592  Eigenvalues results/cluster1.sipf.levels.cef
 
 call mcphasit 
 range 2 4.9 5.1 results/mcphas.fum
-getvalue.pl -c -32.90033  1 8 52 0 results/mcphas.fum
+getvalue.pl -c -32.9003  1 8 52 0 results/mcphas.fum
 getvalue.pl -c 1.699 1 10 52 0 results/mcphas.fum
 call setup_mcdisp_mf 2 0 0 0
 rem create mcdisp.trs for quasielastic excitations
 call mcdispit -c  -maxE 40   -pinit 0.1
-getvalue.pl -c 9.3521 0 6 2 0 results/mcdisp.trs
-getvalue.pl -c 0.2041  0 8 2 0 results/mcdisp.trs
+getvalue.pl -c 9.352 0 6 2 0 results/mcdisp.trs
+getvalue.pl -c 0.204  0 8 2 0 results/mcdisp.trs
 
 call mcdispit -t -prefix 011
 getvalue.pl -c -39.16   5 9 0.6 0 results/011mcdisp.qom

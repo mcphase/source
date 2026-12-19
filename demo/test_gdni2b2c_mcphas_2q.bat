@@ -1,6 +1,6 @@
 cd ../examples/gdni2b2c
 
-call cif2mcphas -ph -nm Ni1 GdNi2B2C.cif
+call cif2mcphas -ph -pc 4 -nm Ni1 GdNi2B2C.cif
 
 REM from cif2mcphas the extended crystal unit cell is created     
 REM the primitive unit cell should be used to minimize calculation time     
@@ -39,7 +39,7 @@ REM now elastic constants are in results/makenn.Cel
 
 REM <h2> Set up magnetic interactions </h2>
 
-copy mcphas.sipf Gd0.sipf
+copy mcphas.sipf Gd0_1.sipf
 copy mcphas_magnetic_atoms.j mcphas.j
 
 REM ... several parametrisations for yielding usable J(Q) from J(R)

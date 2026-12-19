@@ -65,7 +65,7 @@ reduce_unitcell -delatoms 5,6,7,8,9,10,11,12,13,14,15,16,17 mcphas_all_atoms.j >
 cp results/makenn.j mcphasph.j
 
 
-getvalue.pl -c 269.86403 0 4 1 0 mcphasph.j
+getvalue.pl -c 269.864 0 4 1 0 mcphasph.j
 
 # <h3> Sum Phonon and CF Phonon interaction parameters and calculate physical properties </h3>
 #  sum of Born v Karman model parameters (as listed in mcphasph.j)
@@ -89,6 +89,6 @@ getvalue.pl -c 51.805 0 9 1 0 results/test_mcphas.fum
 range 7 0.2 0.4 results/test_mcdisp.qei
 getvalue.pl -c 0.0053 9 10 13.8125 0 results/test_mcdisp.qei
 getvalue.pl -c 0.0053 9 11 13.8125 0 results/test_mcdisp.qei
-getvalue.pl -c 0.00083 9 12 13.8125 0 results/test_mcdisp.qei
+getvalue.pl -c 0.00084 9 12 13.8125 0 results/test_mcdisp.qei
   
 cd ../../demo

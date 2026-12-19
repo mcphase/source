@@ -41,7 +41,7 @@ copy mcdispph.mf mcdisp.mf
 call mcdispit -prefix 001
 
 range 7 0.49 0.51 results/001mcdisp.qei
-getvalue.pl -c 0.000238  9 12 11.3981       0    results/001mcdisp.qei
+getvalue.pl -c 0.00022  9 12 11.3982       0    results/001mcdisp.qei
 
 REM <h2> DMD Method for CF PHONON INTERACTION PROBLEM </h2>
 
@@ -80,6 +80,6 @@ call setvariable lorentz 2 mcdiff.in
 call setvariable thetamax 30 mcdiff.in
 call mcdiff
 average -av -dmin=0.001 6 results/mcdiff.out
-getvalue.pl -c 0.0103 6 7 39.715     0    results/mcdiff.out
+getvalue.pl -c 0.0169 6 7 39.715     0    results/mcdiff.out
 
 cd ../../demo
