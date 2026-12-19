@@ -46,7 +46,6 @@ struct InteractionOptions
     bool distances = false;  // -d
     bool verbose = false;    // -v
     bool npc = false;        // -npc
-    bool nm = false;         // -nm
     bool cfphr = false;      // -r
     bool quadrupolar = false;// -q
     bool rfunc = false;      // -rfunc

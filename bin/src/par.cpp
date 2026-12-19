@@ -12,6 +12,13 @@
  // ************************ Class for Crystal Structure Parameters *************************************
  // *************************************************************************
 
+void par::save(const char *filename, int noindexchange,
+               bool pd, bool ps, const std::string &metadata)
+{
+    FILE *fout = fopen_errchk(filename, "w");
+    save(fout, noindexchange, pd, ps, metadata);
+    fclose(fout);
+}
 
 //constructor - simple only lattice and nofcomponents are given - needed in clusterize
 par::par(Vector abc,int  nofci)
@@ -663,29 +670,36 @@ void par::save(const char * filename, int noindexchange,
     fclose(fout);
 }
 
-void par::save (FILE * file,int  noindexchange,bool pd, bool ps)
-{ int i;
-  errno = 0;
-  fprintf(file,"%s",rems[1]);
-//  fprintf(file,"#<!--mcphase.mcphas.j-->\n");
-  fprintf(file,"#***************************************************************\n");
-  fprintf(file,"# Lattice and Exchange Parameter file for\n");
-  fprintf(file,"# %s\n",MCPHASVERSION);
-  fprintf(file,"# - program to calculate static magnetic properties\n");
-  fprintf(file,"# reference: M. Rotter JMMM 272-276 (2004) 481\n");
-  fprintf(file,"# %s\n",MCDISPVERSION);
-  fprintf(file,"# - program to calculate the dispersion of magnetic excitations\n");
-  fprintf(file,"# reference: M. Rotter et al. J. Appl. Phys. A74 (2002) 5751\n");
-  fprintf(file,"#***************************************************************\n");
-  savelattice(file);
-  for (i=1;i<=cs.nofatoms;++i)
-  {
-  (*jjj[i]).save(file,noindexchange,pd,ps);
-//  fprintf(file,"%s",rems[3+i]); // changed 3.03 - I believe here should be only line with stars
-    fprintf(file,"#*********************************************************************\n");
-  }
- 
+void par::save(FILE *file, int noindexchange, bool pd, bool ps)
+{
+    save(file, noindexchange, pd, ps, std::string());
 }
+
+void par::save(FILE *file, int noindexchange, bool pd, bool ps,
+               const std::string &metadata)
+{
+    int i;
+    errno = 0;
+    fprintf(file, "%s", rems[1]);
+    fprintf(file, "#***************************************************************\n");
+    fprintf(file, "# Lattice and Exchange Parameter file for\n");
+    fprintf(file, "# %s\n", MCPHASVERSION);
+    fprintf(file, "# - program to calculate static magnetic properties\n");
+    fprintf(file, "# reference: M. Rotter JMMM 272-276 (2004) 481\n");
+    fprintf(file, "# %s\n", MCDISPVERSION);
+    fprintf(file, "# - program to calculate the dispersion of magnetic excitations\n");
+    fprintf(file, "# reference: M. Rotter et al. J. Appl. Phys. A74 (2002) 5751\n");
+    fprintf(file, "#***************************************************************\n");
+
+    savelattice(file, metadata);
+
+    for (i = 1; i <= cs.nofatoms; ++i)
+    {
+        (*jjj[i]).save(file, noindexchange, pd, ps);
+        fprintf(file, "#*********************************************************************\n");
+    }
+}
+
 
 void par::print_interaction(FILE * fout,int & pa,int & pi,int & prl,int & prh,int & pcl,int & pch)
 {if (pa>cs.nofatoms){fprintf(stderr,"Error addj: option -pi atom index %i > nofatoms =%i\n",pa,cs.nofatoms);exit(EXIT_FAILURE);}
@@ -703,21 +717,36 @@ void par::print_G(FILE * fout)
   }
 }
 
-void par::savelattice (FILE *file)
-{ 
-  errno = 0;
-  fprintf(file,"#\n# Lattice Constants (A)\n");
-  fprintf(file,"#! a=%4.6g b=%4.6g c=%4.6g alpha=%4.6g beta=%4.6g gamma=%4.6g\n",cs.abc(1),cs.abc(2),cs.abc(3),cs.abc(4),cs.abc(5),cs.abc(6));
-  fprintf(file,"#! r1a=%4.12g r2a=%4.12g r3a=%4.12g\n",cs.r[1][1],cs.r[1][2],cs.r[1][3]);
-  fprintf(file,"#! r1b=%4.12g r2b=%4.12g r3b=%4.12g   primitive lattice vectors [a][b][c]\n",cs.r[2][1],cs.r[2][2],cs.r[2][3]);
-  fprintf(file,"#! r1c=%4.12g r2c=%4.12g r3c=%4.12g\n",cs.r[3][1],cs.r[3][2],cs.r[3][3]);
-
- saveCel(file,false);
-
-  fprintf(file,"#\n#! nofatoms=%i  nofcomponents=%i  number of atoms in primitive unit cell/number of components of each spin\n",cs.nofatoms,cs.nofcomponents);
-//  fprintf(file,"%s",rems[3]);// changed 8.09 - I believe here should be only line with stars
-  fprintf(file,"#*********************************************************************\n");
+void par::savelattice(FILE *file)
+{
+    savelattice(file, std::string());
 }
+
+void par::savelattice(FILE *file, const std::string &metadata)
+{
+    errno = 0;
+    fprintf(file, "#\n# Lattice Constants (A)\n");
+    fprintf(file, "#! a=%4.6g b=%4.6g c=%4.6g alpha=%4.6g beta=%4.6g gamma=%4.6g\n",
+            cs.abc(1), cs.abc(2), cs.abc(3),
+            cs.abc(4), cs.abc(5), cs.abc(6));
+    fprintf(file, "#! r1a=%4.12g r2a=%4.12g r3a=%4.12g\n",
+            cs.r[1][1], cs.r[1][2], cs.r[1][3]);
+    fprintf(file, "#! r1b=%4.12g r2b=%4.12g r3b=%4.12g   primitive lattice vectors [a][b][c]\n",
+            cs.r[2][1], cs.r[2][2], cs.r[2][3]);
+    fprintf(file, "#! r1c=%4.12g r2c=%4.12g r3c=%4.12g\n",
+            cs.r[3][1], cs.r[3][2], cs.r[3][3]);
+
+    saveCel(file, false);
+
+    if (!metadata.empty())
+        fprintf(file, "%s", metadata.c_str());
+
+    fprintf(file, "#\n#! nofatoms=%i  nofcomponents=%i  number of atoms in primitive unit cell/number of components of each spin\n",
+            cs.nofatoms, cs.nofcomponents);
+    fprintf(file, "#*********************************************************************\n");
+}
+
+
 
 void par::saveCel(FILE * file,bool inGPa)
 {double fact=1;

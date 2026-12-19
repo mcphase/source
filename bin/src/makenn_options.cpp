@@ -385,27 +385,7 @@ void CommandLine::validate(Options &options)
     }
 }
 
-    // Derivative options are mutually exclusive.
-
-    int derivativeCount = 0;
-
-    if (o.djdx) ++derivativeCount;
-    if (o.djdy) ++derivativeCount;
-    if (o.djdz) ++derivativeCount;
-
-    if (o.djdeps1) ++derivativeCount;
-    if (o.djdeps2) ++derivativeCount;
-    if (o.djdeps3) ++derivativeCount;
-    if (o.djdeps4) ++derivativeCount;
-    if (o.djdeps5) ++derivativeCount;
-    if (o.djdeps6) ++derivativeCount;
-
-    if (derivativeCount > 1)
-    {
-        error("djdx, djdy, djdz and djdeps1-6 are "
-              "exclusive options and cannot be used together");
-    }
-
+    
     // Derivatives cannot be combined with bvk or cfph.
 
     if (anyDerivative(o) && (o.bvkEnabled || o.cfphEnabled))
@@ -413,20 +393,11 @@ void CommandLine::validate(Options &options)
         error("Derivatives cannot be used with -bvk or -cfph");
     }
 
-    // Output extension.
-
+    // The ordinary interaction file is always makenn.j.
+// Each selected derivative is written to its own file.
     options.outputExtension = ".j";
 
-    if (o.djdx)    options.outputExtension = ".djdx";
-    if (o.djdy)    options.outputExtension = ".djdy";
-    if (o.djdz)    options.outputExtension = ".djdz";
-
-    if (o.djdeps1) options.outputExtension = ".djdeps1";
-    if (o.djdeps2) options.outputExtension = ".djdeps2";
-    if (o.djdeps3) options.outputExtension = ".djdeps3";
-    if (o.djdeps4) options.outputExtension = ".djdeps4";
-    if (o.djdeps5) options.outputExtension = ".djdeps5";
-    if (o.djdeps6) options.outputExtension = ".djdeps6";
+  
 
     // Validate RKKY nesting argument count.
     // Format: A h1 k1 l1 [h2 k2 l2 ...].
@@ -626,10 +597,6 @@ Options CommandLine::parse(int argc, char **argv)
         {
             o.npc = true;
         }
-        else if (name == "-nm")
-        {
-            o.nm = true;
-        }
         else if (name == "-r")
         {
             o.cfphr = true;
@@ -734,7 +701,6 @@ void CommandLine::printUsage(const char *program)
         << "  -q                  Quadrupolar interaction\n"
         << "  -d                  Write neighbour distances\n"
         << "  -npc                Do not keep point-charge files\n"
-        << "  -nm                 Disable new neighbour method\n"
         << "  -rfunc              Write radial interaction function\n"
         << "  -v                  Verbose output\n"
         << "\n"

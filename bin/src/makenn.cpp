@@ -142,6 +142,63 @@ static void printCrystalDiagnostics(cryststruct &cs,
 
 
 }
+
+static void printInteractionDescription(
+    const makenn::InteractionOptions &o)
+{
+    if (!o.rkky.empty())
+        std::cout << "# calculating RKKY interaction, parameters: "
+                  << o.rkky[0] << " " << o.rkky[1] << '\n';
+
+    else if (!o.rkky3d.empty())
+        std::cout << "# calculating RKKY3D interaction, parameters: "
+                  << o.rkky3d[0] << " " << o.rkky3d[1] << " "
+                  << o.rkky3d[2] << " " << o.rkky3d[3] << '\n';
+
+    else if (!o.rkkz.empty())
+        std::cout << "# calculating RKKZ interaction, parameters: "
+                  << o.rkkz[0] << " " << o.rkkz[1] << '\n';
+
+    else if (!o.rkkz3d.empty())
+        std::cout << "# calculating RKKZ3D interaction, parameters: "
+                  << o.rkkz3d[0] << " " << o.rkkz3d[1] << " "
+                  << o.rkkz3d[2] << " " << o.rkkz3d[3] << '\n';
+
+    else if (!o.rkkynest.empty())
+        std::cout << "# calculating RKKYNEST interaction\n";
+
+    else if (!o.kaneyoshi.empty())
+        std::cout << "# calculating Kaneyoshi interaction, parameters: "
+                  << o.kaneyoshi[0] << " " << o.kaneyoshi[1]
+                  << " " << o.kaneyoshi[2] << '\n';
+
+    else if (!o.kaneyoshi3d.empty())
+        std::cout << "# calculating Kaneyoshi3D interaction\n";
+
+    else if (o.bvkEnabled)
+        std::cout << "# calculating Born-von Karman interactions\n";
+
+    else if (o.cfphEnabled)
+        std::cout << "# calculating crystal-field phonon interactions\n";
+
+    else if (o.eEnabled)
+        std::cout << "# calculating isotropic exchange from table\n";
+
+    else if (o.jpEnabled)
+        std::cout << "# calculating Jp exchange from table\n";
+
+    else if (o.fEnabled)
+        std::cout << "# calculating position-dependent exchange from table\n";
+
+    else if (o.dmEnabled)
+        std::cout << "# calculating Dzyaloshinskii-Moriya interactions from table\n";
+
+    else if (o.quadrupolar)
+        std::cout << "# calculating quadrupolar interactions\n";
+
+    else
+        std::cout << "# calculating classical dipole interactions\n";
+}
 namespace
 {
 void removePointChargeFiles()
@@ -224,14 +281,15 @@ if (options.interaction.bvkEnabled)
 
         nlimits_calc(nmin, nmax, options.rmax, prim);
 
-        std::cout << "# Translation limits from nlimits_calc():\n";
+        if (options.interaction.verbose)
+{
+    std::cout << "# "
+              << nmin(1) << " to " << nmax(1) << ", "
+              << nmin(2) << " to " << nmax(2) << ", "
+              << nmin(3) << " to " << nmax(3) << '\n';
 
-        for (int i = 1; i <= 3; ++i)
-        {
-            std::cout << "# n" << i << " = "
-                      << nmin(i) << " to " << nmax(i)
-                      << '\n';
-        }
+    printInteractionDescription(options.interaction);
+}
 
         // Next: NeighbourGenerator
 
@@ -253,7 +311,14 @@ neighbourGenerator.normalizeAtomicPositions();
 if (options.interaction.verbose) {
     neighbourGenerator.printNormalizedPositions(std::cout);
 }
+if (options.interaction.verbose)
+{
+    std::cout << "# number of atoms = "
+              << cs.nofatoms << '\n';
+    std::cout << " calculating ...\n";
+}
 
+neighbourGenerator.generate();
 neighbourGenerator.generate();
 CfphScreening screening;
 const CfphScreening *screeningPtr = NULL;
@@ -356,8 +421,10 @@ std::cout << "Wrote results/makenn.j\n";
     return 0;
 }
 
-neighbourGenerator.printNeighbourCounts(std::cout);
-
+if (options.interaction.verbose)
+{
+    neighbourGenerator.printNeighbourCounts(std::cout);
+}
 // ------------------------------------------------
 // Read BvK spring constants (temporary test)
 // ------------------------------------------------
@@ -442,6 +509,22 @@ static_cast<int>(nmax(3)),
 
 if (options.interaction.npc)
     removePointChargeFiles();
+if (options.interaction.verbose)
+{
+    std::cout << "created files:\n";
+    std::cout << " results/makenn.j (interaction parameters)\n";
+
+    if (!options.interaction.npc)
+        std::cout << " results/makenn.a*.pc (pointcharge environment files)\n";
+
+    if (options.interaction.rfunc)
+        std::cout << " results/makenn.func.r (interaction as function of r)\n";
+
+    if (options.interaction.bvkEnabled)
+        std::cout << " results/makenn.Cel (elastic constants)\n";
+}
+
+std::cout << " ************** end of program makenn **************\n";
     }
     catch (const std::exception &e)
     {

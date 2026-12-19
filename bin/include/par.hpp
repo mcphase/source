@@ -5,6 +5,7 @@
 
 
 #include<martin.h>
+#include <string>
 #include "jjjpar.hpp"
 #include "cryststruct.hpp"
 
@@ -77,6 +78,11 @@ void print_G(FILE * fout);
                   // prints magnetoelastic interaction parameters to Fout
 void save(const char * filename,int  noindexchange,bool pd = false, bool ps = false); // save lattice, atoms and exchange parameters to file
 void savelattice(FILE *fout);// save lattice to file
+void save(FILE *fout, int noindexchange, bool pd, bool ps,
+          const std::string &metadata);
+void save(const char *filename, int noindexchange, bool pd, bool ps,
+          const std::string &metadata);
+void savelattice(FILE *fout, const std::string &metadata);
 void saveCel(FILE * file,bool inGPa); // save elastic constants to file in meV or GPa 
 void saveatoms(FILE *fout);// save atom positions and properties  to file
 void save_sipfs(const char *path);   //save single ion parameter files filename to path*

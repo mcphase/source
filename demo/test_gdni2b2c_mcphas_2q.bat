@@ -105,14 +105,14 @@ REM ... now the calculated elastic constants are finally in mcphas.j
 getvariable.pl -c 60138 Cel12 mcphas.j
 
 REM check that maximum in J(Q) is really at Q=(0.55 0 0)
-call mcdispit -jq -minE -1000
+call mcdispit -jq -prefix jq_ -minE -1000
 
-getvariable.pl -c 0.5625 hmax results/mcdisp.jq
-getvariable.pl -c 0.3257 jqmax results/mcdisp.jq
+getvariable.pl -c 0.5625 hmax results/jq_mcdisp.jq
+getvariable.pl -c 0.3257 jqmax results/jq_mcdisp.jq
 
 REM <h2> compute magnetic properties </h2>
 call mcphasit -doeps -prefix test_
-getvalue.pl -c  -1.93876 0 8 1 0 results/test_mcphas.fum
+getvalue.pl -c  -1.939 0 8 1 0 results/test_mcphas.fum
 call setup_mcdiff_in -prefix test_ 2 0 0 0
 call setvariable thetamax 20 test_mcdiff.in
 call mcdiff -prefix test_

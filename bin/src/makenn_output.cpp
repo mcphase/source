@@ -5,6 +5,8 @@
 #include <sstream>
 #include <stdexcept>
 #include <cmath>
+#include <memory>
+
 
 #include "martin.h"
 #include "cryststruct.hpp"
@@ -210,6 +212,90 @@ ExchangeModel selectExchangeModel(const InteractionOptions &o)
     return ExchangeModel::Dipole;
 }
 
+static std::string analyticInteractionMetadata(
+    ExchangeModel model,
+    const std::vector<double> &pars)
+{
+    std::ostringstream metadata;
+    metadata << std::setprecision(17);
+
+    switch (model)
+    {
+    case ExchangeModel::Dipole:
+        metadata << "#! interaction=dipole\n"
+                 << "#! formula=classical_dipole_dipole\n";
+        break;
+
+    case ExchangeModel::Rkky:
+        metadata << "#! interaction=rkky\n"
+                 << "#! formula=J(R)=A*cos(2*kf*R)/(2*kf*R)^3\n"
+                 << "#! A=" << pars.at(0) << " A_unit=meV\n"
+                 << "#! kf=" << pars.at(1) << " kf_unit=1/A\n";
+        break;
+
+    case ExchangeModel::Rkky3d:
+        metadata << "#! interaction=rkky3d\n"
+                 << "#! formula=J(R)=A*cos(2*u)/(2*u)^3,"
+                    " u=sqrt(kx^2*dx^2+ky^2*dy^2+kz^2*dz^2)\n"
+                 << "#! A=" << pars.at(0) << " A_unit=meV\n"
+                 << "#! kx=" << pars.at(1) << " kx_unit=1/A\n"
+                 << "#! ky=" << pars.at(2) << " ky_unit=1/A\n"
+                 << "#! kz=" << pars.at(3) << " kz_unit=1/A\n";
+        break;
+
+    case ExchangeModel::Rkkz:
+        metadata << "#! interaction=rkkz\n"
+                 << "#! formula=J(R)=A*[sin(2*u)-2*u*cos(2*u)]/(2*u)^4,"
+                    " u=kf*R\n"
+                 << "#! A=" << pars.at(0) << " A_unit=meV\n"
+                 << "#! kf=" << pars.at(1) << " kf_unit=1/A\n";
+        break;
+
+    case ExchangeModel::Rkkz3d:
+        metadata << "#! interaction=rkkz3d\n"
+                 << "#! formula=J(R)=A*[sin(2*u)-2*u*cos(2*u)]/(2*u)^4,"
+                    " u=sqrt(kx^2*dx^2+ky^2*dy^2+kz^2*dz^2)\n"
+                 << "#! A=" << pars.at(0) << " A_unit=meV\n"
+                 << "#! kx=" << pars.at(1) << " kx_unit=1/A\n"
+                 << "#! ky=" << pars.at(2) << " ky_unit=1/A\n"
+                 << "#! kz=" << pars.at(3) << " kz_unit=1/A\n";
+        break;
+
+    case ExchangeModel::Rkkynest:
+        metadata << "#! interaction=rkkynest\n"
+                 << "#! formula=J(R)=A/R^3*sum_n[cos(Q_n.R)/|Q_n|^3]\n"
+                 << "#! A=" << pars.at(0) << " A_unit=meV\n";
+        for (std::size_t i = 1; i + 2 < pars.size(); i += 3)
+        {
+            const std::size_t n = (i - 1) / 3 + 1;
+            metadata << "#! q" << n << "_h=" << pars.at(i) << '\n'
+                     << "#! q" << n << "_k=" << pars.at(i + 1) << '\n'
+                     << "#! q" << n << "_l=" << pars.at(i + 2) << '\n';
+        }
+        break;
+
+    case ExchangeModel::Kaneyoshi:
+        metadata << "#! interaction=kaneyoshi\n"
+                 << "#! formula=J(R)=A[-(R/D)^2+(R/D)^4]*exp[-alpha*(R/D)^2]\n"
+                 << "#! A=" << pars.at(0) << " A_unit=meV\n"
+                 << "#! D=" << pars.at(1) << " D_unit=A\n"
+                 << "#! alpha=" << pars.at(2) << '\n';
+        break;
+
+    case ExchangeModel::Kaneyoshi3d:
+        metadata << "#! interaction=kaneyoshi3d\n"
+                 << "#! formula=J=A*(-t+t^2)*exp(-alpha*t),"
+                    " t=dx^2/Dx^2+dy^2/Dy^2+dz^2/Dz^2\n"
+                 << "#! A=" << pars.at(0) << " A_unit=meV\n"
+                 << "#! Dx=" << pars.at(1) << " Dx_unit=A\n"
+                 << "#! Dy=" << pars.at(2) << " Dy_unit=A\n"
+                 << "#! Dz=" << pars.at(3) << " Dz_unit=A\n"
+                 << "#! alpha=" << pars.at(4) << '\n';
+        break;
+    }
+
+    return metadata.str();
+}
 std::vector<double> evaluateParameters(
     const std::vector<std::string> &expressions)
 {
@@ -876,11 +962,10 @@ if (o.bvkEnabled && o.bvk.empty())
     std::cout << std::noshowpos;
     return;
 }
-    if (o.cfphEnabled || 
-    o.djdx || o.djdy || o.djdz || o.djdeps1 || o.djdeps2 ||
-    o.djdeps3 || o.djdeps4 || o.djdeps5 || o.djdeps6)
+    if (o.cfphEnabled)
     throw std::runtime_error(
-        "The selected interaction option is not implemented in this stage");
+        "CFPh is not implemented in this output stage");
+
 
     const int nt=(o.eEnabled?1:0)+(o.fEnabled?1:0)+(o.jpEnabled?1:0)+(o.dmEnabled?1:0);
     if (nt>1) throw std::runtime_error("Only one interaction table option may be selected");
@@ -1103,7 +1188,13 @@ if (o.bvkEnabled)
         output.cs.z[atom] = z;
     }
 
-    output.save(outputFilename.c_str(), 1, o.distances);
+   std::ostringstream metadata;
+metadata << "#! interaction=bvk\n"
+         << "#! formula=Born-von-Karman spring model\n"
+         << "#! spring_file=" << o.bvk << "\n";
+
+output.save(
+    outputFilename.c_str(), 1, o.distances, false, metadata.str());
     return;
 }
 
@@ -1218,7 +1309,16 @@ const double r2 = ion->iops->r2;
         }
     }
 
-    output.save(outputFilename.c_str(), 1, o.distances);
+    std::ostringstream metadata;
+metadata << std::setprecision(17)
+         << "#! interaction=quadrupolar\n"
+         << "#! formula=quadrupolar_interaction(r,alpha,R2)\n"
+         << "#! alpha=" << alpha << '\n'
+         << "#! R2=" << r2 << " R2_unit=A^2\n"
+         << "#! components=8\n";
+
+output.save(
+    outputFilename.c_str(), 1, o.distances, false, metadata.str());
     return;
 }
     const ExchangeModel model=selectExchangeModel(o);
@@ -1235,6 +1335,26 @@ const double r2 = ion->iops->r2;
         case ExchangeModel::Dipole: break;
         }
     }
+const bool strain123 =
+    o.djdeps1 || o.djdeps2 || o.djdeps3;
+
+const bool strain456 =
+    o.djdeps4 || o.djdeps5 || o.djdeps6;
+
+if (strain456)
+    throw std::runtime_error(
+        "Strain derivatives eps4-6 are not implemented");
+
+if (strain123 &&
+    model != ExchangeModel::Rkky &&
+    model != ExchangeModel::Rkky3d &&
+    model != ExchangeModel::Rkkz &&
+    model != ExchangeModel::Rkkz3d)
+{
+    throw std::runtime_error(
+        "Strain derivatives are supported only for "
+        "-rkky, -rkky3d, -rkkz and -rkkz3d");
+}
 if (o.rfunc && !useTable &&
     model != ExchangeModel::Dipole &&
     model != ExchangeModel::Rkkynest)
@@ -1243,6 +1363,40 @@ if (o.rfunc && !useTable &&
         generator, nofatoms, model, pars,
         parameters.cs, options.rmax);
 }
+// One independent output object for each selected Cartesian derivative.
+std::vector<int> derivativeAxes;
+std::vector<std::string> derivativeExtensions;
+std::vector<std::unique_ptr<par> > derivativeOutputs;
+
+if (o.djdx) {
+    derivativeAxes.push_back(1);
+    derivativeExtensions.push_back(".djdx");
+}
+if (o.djdy) {
+    derivativeAxes.push_back(2);
+    derivativeExtensions.push_back(".djdy");
+}
+if (o.djdz) {
+    derivativeAxes.push_back(3);
+    derivativeExtensions.push_back(".djdz");
+}
+if (o.djdeps1) {
+    derivativeAxes.push_back(4);
+    derivativeExtensions.push_back(".djdeps1");
+}
+if (o.djdeps2) {
+    derivativeAxes.push_back(5);
+    derivativeExtensions.push_back(".djdeps2");
+}
+if (o.djdeps3) {
+    derivativeAxes.push_back(6);
+    derivativeExtensions.push_back(".djdeps3");
+}
+
+for (std::size_t i = 0; i < derivativeAxes.size(); ++i)
+    derivativeOutputs.push_back(
+        std::unique_ptr<par>(new par(parameters)));
+
     par output(parameters);
     for (int central=1;central<=nofatoms;++central) {
         jjjpar &atom=*output.jjj[central];
@@ -1250,6 +1404,27 @@ if (o.rfunc && !useTable &&
         atom.xyz(1)=x; atom.xyz(2)=y; atom.xyz(3)=z;
         output.cs.x[central]=x; output.cs.y[central]=y; output.cs.z[central]=z;
         while(atom.paranz>0) { int last=atom.paranz; atom.delpar(last); }
+
+for (std::size_t d = 0; d < derivativeOutputs.size(); ++d)
+{
+    par &derivativeOutput = *derivativeOutputs[d];
+    jjjpar &derivativeAtom = *derivativeOutput.jjj[central];
+
+    derivativeAtom.xyz(1) = x;
+    derivativeAtom.xyz(2) = y;
+    derivativeAtom.xyz(3) = z;
+
+    derivativeOutput.cs.x[central] = x;
+    derivativeOutput.cs.y[central] = y;
+    derivativeOutput.cs.z[central] = z;
+
+    while (derivativeAtom.paranz > 0) {
+        int last = derivativeAtom.paranz;
+        derivativeAtom.delpar(last);
+    }
+derivativeAtom.diagonalexchange =
+    (derivativeAxes[d] >= 4) ? 1 : 0;
+}
 
         if (useTable)
             atom.diagonalexchange=(kind==TableKind::E || kind==TableKind::F)?1:0;
@@ -1261,26 +1436,238 @@ if (o.rfunc && !useTable &&
         for (std::size_t i=0;i<list.size();++i) {
             const Neighbour &n=list[i];
             if (n.atom<1 || n.atom>nofatoms) throw std::runtime_error("Invalid neighbour atom index");
-            Matrix tensor(1,3,1,3); tensor=0.0;
-            bool include=true;
-            if (useTable) include=makeTableTensor(kind,rows,n,tensor);
-            else if (model==ExchangeModel::Dipole) {
-                jjjpar &other=*output.jjj[n.atom];
-                const double g2=(other.gJ==0.0)?1.0:other.gJ;
-                calculateClassicalDipole(g1,g2,n.dx,n.dy,n.dz,tensor);
-            } else {
-                calculateAnalyticExchange(model,pars,n,parameters.cs,tensor);
-            }
-            if (!include) continue;
-            Vector dabc(1,3),drijk(1,3);
-            dabc(1)=n.da; dabc(2)=n.db; dabc(3)=n.dc;
-            drijk(1)=n.dx; drijk(2)=n.dy; drijk(3)=n.dz;
-            int neighbourAtomIndex=n.atom;
-            const int index=atom.addpar(dabc,drijk,neighbourAtomIndex);
-            atom.jij[index]=tensor;
+ Matrix tensor(1,3,1,3);
+tensor = 0.0;
+
+bool include = true;
+
+if (useTable)
+    include = makeTableTensor(kind, rows, n, tensor);
+else if (model == ExchangeModel::Dipole) {
+    jjjpar &other = *output.jjj[n.atom];
+    const double g2 = (other.gJ == 0.0) ? 1.0 : other.gJ;
+    calculateClassicalDipole(
+        g1, g2, n.dx, n.dy, n.dz, tensor);
+}
+else {
+    calculateAnalyticExchange(
+        model, pars, n, parameters.cs, tensor);
+}
+
+if (!include)
+    continue;
+
+if (!derivativeOutputs.empty() && useTable)
+    throw std::runtime_error(
+        "Cartesian derivatives with interaction tables "
+        "are not implemented");
+
+Vector dabc(1,3), drijk(1,3);
+dabc(1) = n.da;
+dabc(2) = n.db;
+dabc(3) = n.dc;
+
+drijk(1) = n.dx;
+drijk(2) = n.dy;
+drijk(3) = n.dz;
+int neighbourAtomIndex = n.atom;
+const int index = atom.addpar(dabc, drijk, neighbourAtomIndex);
+atom.jij[index] = tensor;
+
+// Calculate each requested derivative independently
+// from the same unperturbed interaction tensor.
+const double derivativeDelta = 0.0001;
+for (std::size_t d = 0; d < derivativeOutputs.size(); ++d)
+{
+   Matrix derivativeTensor(1,3,1,3);
+derivativeTensor = 0.0;
+
+if (derivativeAxes[d] <= 3)
+{
+    // Cartesian finite difference.
+    Neighbour shifted = n;
+
+    if (derivativeAxes[d] == 1)
+        shifted.dx += derivativeDelta;
+    else if (derivativeAxes[d] == 2)
+        shifted.dy += derivativeDelta;
+    else if (derivativeAxes[d] == 3)
+        shifted.dz += derivativeDelta;
+
+    shifted.distance = std::sqrt(
+        shifted.dx * shifted.dx +
+        shifted.dy * shifted.dy +
+        shifted.dz * shifted.dz);
+
+    Matrix shiftedTensor(1,3,1,3);
+    shiftedTensor = 0.0;
+
+    if (model == ExchangeModel::Dipole) {
+        jjjpar &other = *output.jjj[n.atom];
+        const double g2 = (other.gJ == 0.0) ? 1.0 : other.gJ;
+
+        calculateClassicalDipole(
+            g1, g2,
+            shifted.dx, shifted.dy, shifted.dz,
+            shiftedTensor);
+    }
+    else {
+        calculateAnalyticExchange(
+            model, pars, shifted, parameters.cs, shiftedTensor);
+    }
+
+    for (int a = 1; a <= 3; ++a)
+        for (int b = 1; b <= 3; ++b)
+            derivativeTensor(a,b) =
+                (shiftedTensor(a,b) - tensor(a,b)) / derivativeDelta;
+}
+else
+{
+    // Analytic strain derivatives: eps1, eps2 and eps3.
+    const double A = pars.at(0);
+    double q;
+
+    if (model == ExchangeModel::Rkky ||
+        model == ExchangeModel::Rkkz)
+    {
+        q = pars.at(1) * n.distance;
+    }
+    else
+    {
+        const double kx = pars.at(1);
+        const double ky = pars.at(2);
+        const double kz = pars.at(3);
+
+        q = std::sqrt(
+            kx*kx*n.dx*n.dx +
+            ky*ky*n.dy*n.dy +
+            kz*kz*n.dz*n.dz);
+    }
+
+    if (q == 0.0)
+        throw std::runtime_error(
+            "Zero k*r in strain derivative calculation");
+
+    double value;
+
+    if (model == ExchangeModel::Rkky ||
+        model == ExchangeModel::Rkky3d)
+    {
+        value = tensor(1,1) +
+            A * std::sin(2.0*q) / (12.0*q*q);
+    }
+    else
+    {
+        value = (4.0/3.0) * tensor(1,1) -
+            A * std::sin(2.0*q) / (12.0*q*q);
+    }
+
+    derivativeTensor(1,1) = value;
+    derivativeTensor(2,2) = value;
+    derivativeTensor(3,3) = value;
+}
+
+    par &derivativeOutput = *derivativeOutputs[d];
+    jjjpar &derivativeAtom = *derivativeOutput.jjj[central];
+
+int derivativeNeighbourAtomIndex = n.atom;
+const int derivativeIndex =
+    derivativeAtom.addpar(dabc, drijk, derivativeNeighbourAtomIndex);
+
+    derivativeAtom.jij[derivativeIndex] = derivativeTensor;
+}
         }
     }
-    output.save(outputFilename.c_str(),1, o.distances);
+  // Always write the ordinary interaction file.
+std::string baseMetadata;
+
+if (useTable)
+{
+    std::ostringstream metadata;
+
+    switch (kind)
+    {
+    case TableKind::E:
+        metadata << "#! interaction=table_e\n"
+                 << "#! formula=isotropic_exchange_J(R)\n"
+                 << "#! table_file=" << o.e << '\n';
+        break;
+
+    case TableKind::F:
+        metadata << "#! interaction=table_f\n"
+                 << "#! formula=isotropic_exchange_J(R,displacement)\n"
+                 << "#! table_file=" << o.f << '\n';
+        break;
+
+    case TableKind::Jp:
+        metadata << "#! interaction=table_jp\n"
+                 << "#! formula=directional_bilinear_exchange\n"
+                 << "#! table_file=" << o.jp << '\n';
+        break;
+
+    case TableKind::Dm:
+        metadata << "#! interaction=table_dm\n"
+                 << "#! formula=Dzyaloshinskii_Moriya_exchange\n"
+                 << "#! table_file=" << o.dm << '\n';
+        break;
+    }
+
+    baseMetadata = metadata.str();
+}
+else
+{
+    baseMetadata = analyticInteractionMetadata(model, pars);
+}
+output.save(outputFilename.c_str(), 1, o.distances, false, baseMetadata);
+
+static const char *derivativeVariables[] = {
+    "", "x", "y", "z",
+    "eps1", "eps2", "eps3", "eps4", "eps5", "eps6"
+};
+
+for (std::size_t d = 0; d < derivativeOutputs.size(); ++d)
+{
+    std::string filename = outputFilename;
+
+    if (filename.size() >= 2 &&
+        filename.substr(filename.size() - 2) == ".j")
+        filename.erase(filename.size() - 2);
+
+    filename += derivativeExtensions[d];
+
+    const int axis = derivativeAxes[d];
+
+    if (axis < 1 || axis > 9)
+        throw std::runtime_error("Invalid derivative axis");
+
+    std::string derivativeMetadata = baseMetadata;
+
+    std::string derivativeName = derivativeExtensions[d];
+    if (!derivativeName.empty() && derivativeName[0] == '.')
+        derivativeName.erase(0, 1);
+
+    derivativeMetadata += "#! derivative=" + derivativeName + "\n";
+    derivativeMetadata += "#! derivative_variable=";
+    derivativeMetadata += derivativeVariables[axis];
+    derivativeMetadata += "\n";
+
+    if (axis <= 3)
+    {
+        std::ostringstream step;
+        step << std::setprecision(17)
+             << "#! derivative_step=0.0001 A\n";
+        derivativeMetadata += step.str();
+    }
+    else
+    {
+        derivativeMetadata += "#! derivative_method=analytic\n";
+    }
+
+    par &derivativeOutput = *derivativeOutputs[d];
+
+    derivativeOutput.save(
+        filename.c_str(), 1, o.distances, false, derivativeMetadata);
+}
 }
 
 
