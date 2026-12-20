@@ -226,8 +226,7 @@ void removePointChargeFiles()
         {
             if (!(entry.attrib & _A_SUBDIR))
             {
-                const std::string filename =
-                    "results/" + entry.name;
+                const std::string filename = std::string("results/") + entry.name;
                 std::remove(filename.c_str());
             }
         }

@@ -596,10 +596,8 @@ std::vector<TableRow> readTable(const std::string &filename, TableKind kind)
                    (kind == TableKind::F ? 4 : 6);
     std::vector<TableRow> rows;
     std::string line;
-    std::size_t lineno=0;
-    while (std::getline(in,line)) {
-        ++lineno;
-        std::size_t p=line.find('#');
+     while (std::getline(in,line)) {
+         std::size_t p=line.find('#');
         if (p!=std::string::npos) line.erase(p);
         std::istringstream is(line);
         is >> std::ws;
@@ -1426,8 +1424,8 @@ if (o.djdeps3) {
 }
 
 for (std::size_t i = 0; i < derivativeAxes.size(); ++i)
-    derivativeOutputs.push_back(
-        std::unique_ptr<par>(new par(parameters)));
+    {derivativeOutputs.push_back(
+        std::unique_ptr<par>(new par(parameters)));}
 
     par output(parameters);
     for (int central=1;central<=nofatoms;++central) {

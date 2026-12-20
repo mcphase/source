@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <stdexcept>
 #include <cmath>
+#include <algorithm>
 
 #include "martin.h"
 #include "cryststruct.hpp"
