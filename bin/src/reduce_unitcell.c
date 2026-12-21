@@ -386,7 +386,7 @@ getU(U0,Happ,T,ini,phon,testqs_phon,testspins_phon,physprop_phon,"elastic consta
  //                               printf("U+sigma.eps-U0=%12.12g U0=%12.12g -sigma.eps=%12.12g\n",(U-U0)*phon.cs.nofatoms+cel*sps.epsilon(n)*phon.cs.pVol()/1.60218e-1,U0*phon.cs.nofatoms,-cel*sps.epsilon(n)*phon.cs.pVol()/1.60218e-1);
 //if(n==4)sps.print(stdout);
                                 for(int m=1;m<=6;++m)s(n,m)=physprop_phon.sps.epsilon(m)/cel;
-print_time_estimate_until_end((6-n)/n);
+print_time_estimate_until_end((6-n)/n,"reduce_unitcell");
                                }  // sigma=cel* eps    eps=s*sigma
           // s and cel must be symmetric, thus if s is not - symmetrize it by averaging off diagonal elements
           s=0.5*(s+s.Transpose());
@@ -562,7 +562,7 @@ physprop.sps.print(stderr);}
                            }
 
   (*pw.jjj[n]).MF(g)=0;
- ++nofptsdone;--nofptstodo;print_time_estimate_until_end((double)nofptstodo/(double)nofptsdone);
+ ++nofptsdone;--nofptstodo;print_time_estimate_until_end((double)nofptstodo/(double)nofptsdone,"reduce_unitcell");
  }
 
 // ---------------------------------
@@ -653,7 +653,7 @@ for(int n=nlim;n>0;--n)// go through all magnetic ions
   
       (*pw.jjj[n]).MF(g)=0;
       (*pw.jjj[n1]).MF(g1)=0;
-  ++nofptsdone;--nofptstodo;print_time_estimate_until_end((double)nofptstodo/(double)nofptsdone); 
+  ++nofptsdone;--nofptstodo;print_time_estimate_until_end((double)nofptstodo/(double)nofptsdone,"reduce_unitcell"); 
  
 #else
       thrcount++;
@@ -679,7 +679,7 @@ for(int n=nlim;n>0;--n)// go through all magnetic ions
          for(int th=0; th<NUM_THREADS; th++)CloseHandle(threads[th]);
          #endif
          ithread=0;
-         nofptsdone+=NUM_THREADS;nofptstodo-=NUM_THREADS;print_time_estimate_until_end((double)nofptstodo/(double)nofptsdone); 
+         nofptsdone+=NUM_THREADS;nofptstodo-=NUM_THREADS;print_time_estimate_until_end((double)nofptstodo/(double)nofptsdone,"reduce_unitcell"); 
       }
       else ithread++;
 #endif

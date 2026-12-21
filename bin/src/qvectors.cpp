@@ -25,7 +25,7 @@ void qvectors::save(const char * filemode)
 		}  
  }      
  fclose(fout);
- printf("file %s saved\n",savfilename);
+ //printf("file %s saved\n",savfilename);
 }
 
 // subs to calculate 3dim indices of qvector component

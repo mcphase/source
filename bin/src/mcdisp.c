@@ -506,7 +506,7 @@ void dispcalc(inimcdis & ini,par & inputpars,int calc_rixs,int calcXobs,int do_p
 
   if (do_createtrs==1){fprintf(stdout,"single ion transition file ./results/mcdisp.trs created - please comment transitions which should not enter the calculation and restart with option -t\n");exit(0);}
   snprintf(filename,MAXNOFCHARINLINE,"./results/%smcdisp.trs",ini.prefix);
-  printf("\n#reading %s\n\n",filename);
+  printf("#reading %s\n",filename);
 
 // read transitions to be considered from file
  for(i=1;i<=ini.mf.na();++i){for(j=1;j<=ini.mf.nb();++j){for(k=1;k<=ini.mf.nc();++k){
@@ -661,7 +661,7 @@ if(ini.calculate_orbmoment_oscillation){
         md.U(i,j,k)(ini.nofcomponents*(j1-1)+m,j1)=u1(m);
         if(do_Erefine==1)for(n=1;n<=ini.nofcomponents;++n)md.M(i,j,k)(ini.nofcomponents*(j1-1)+m,ini.nofcomponents*(j1-1)+n)=Mijkl(m,n);
         }
-if (do_verbose==1){
+if (do_verbose==1&&ini.no_hkls){
                   fprintf(stdout,"#Ualpha1 (s=%i %i %i):\n",i,j,k);
                   myPrintVector(stdout,u1); 
                  }
@@ -679,7 +679,7 @@ if (do_jqfile)
 {  snprintf(filename,MAXNOFCHARINLINE,"./results/%smcdisp.jq",ini.prefix);printf("#saving %s\n",filename);
  if(strcmp(filemode,"A")==0)filemode="a";
  jqfile = fopen_errchk (filename,filemode);
- writeheader(inputpars,jqfile); printf("#saving mcdisp.jq\n");
+ writeheader(inputpars,jqfile); //printf("#saving mcdisp.jq\n");
    fprintf(jqfile,"#!<--mcphas.mcdisp.dsigma.jq-->\n");
    fprintf (jqfile, "#Fourier Transform of 2 Ion Interaction - sta is calculated by comparing the larges eigenvalue\n# to that of the first q vector of the calculation");
    curtime=time(NULL);loctime=localtime(&curtime);fputs (asctime(loctime),jqfile);
@@ -746,9 +746,8 @@ for(ini.Qindex=firstcounter;ini.Qindex<=ini.nofhkls;++ini.Qindex){
  // transform hkl to primitive lattice
  q=inputpars.cs.r.Transpose()*hkl;
 
-fprintf(stdout,"#q=(%g,%g,%g)",hkl(1),hkl(2),hkl(3));print_time_estimate_until_end((double)(ini.nofhkls-ini.Qindex)/(ini.Qindex-firstcounter+1));
-fprintf(stdout,"\n");
- if(do_verbose==1){fprintf(stdout,"#Setting up J(q) matrix .... \n");}
+print_time_estimate_until_end((double)(ini.nofhkls-ini.Qindex)/(ini.Qindex-firstcounter+1),MCDISPVERSION);
+if(do_verbose==1){fprintf(stdout,"#Q=(%g,%g,%g)-> J(Q)",hkl(1),hkl(2),hkl(3));fflush(stdout);}
  // calculate J(q)
  jq J(ini.mf.na(),ini.mf.nb(),ini.mf.nc(),md.nofcomponents,md);
  jq Jl(ini.mf.na(),ini.mf.nb(),ini.mf.nc(),1,md);
@@ -853,7 +852,7 @@ if (do_jqfile){qold=qijk;hkl2ijk(qijk,hkl, inputpars.cs.abc);  if(qincr==-1){qin
                   }
 
 
-if(do_verbose==1){fprintf(stdout,"#Transform J(q) matrix  with U...\n");}
+if(do_verbose==1){fprintf(stdout,"-> U*J(Q)U ");fflush(stdout);}
 
 // transform J(s,ss) (with md.U) and multiply 
 // (with eigenvalues sqrt(gamma) [here md.sqrt_gamma]
@@ -866,26 +865,26 @@ if(do_verbose==1){fprintf(stdout,"#Transform J(q) matrix  with U...\n");}
    for(int kk=1;kk<=Jl.mati(s,ss).Rhi();++kk)for(int jj=1;jj<=Jl.mati(s,ss).Chi();++jj)
    Jl.mati(s,ss)(kk,jj)*=md.sqrt_gamma(i1,j1,k1)(kk)*conj(md.sqrt_gamma(i2,j2,k2)(jj));
 
-//if (do_verbose==1){
-//                  fprintf(stdout,"#J(s=%i%i%i,s''=%i%i%i)=\n",i1,j1,k1,i2,j2,k2);
-//                  myPrintMatrix(stdout,J.mati(s,ss)); 
-//                  fprintf(stdout,"#sqr(gamma_s=%i%i%i)=\n",i1,j1,k1);
-//                  myPrintVector(stdout,md.sqrt_gamma(i1,j1,k1));
-//                  fprintf(stdout,"#U(s=%i%i%i)=\n",i1,j1,k1);
-//                  myPrintMatrix(stdout,md.U(i1,j1,k1));
-//                  fprintf(stdout,"#sqr(gamma_s=%i%i%i)=\n",i2,j2,k2);
-//                  myPrintVector(stdout,md.sqrt_gamma(i2,j2,k2));
-//                  fprintf(stdout,"#U(s=%i%i%i)=\n",i2,j2,k2);
-//                  myPrintMatrix(stdout,md.U(i2,j2,k2));
-//                  fprintf(stdout,"#sqr(gamma_s) U(s)T* J(s=%i%i%i,s''=%i%i%i) U(s'') sqr(gamma_s'')*=\n",i1,j1,k1,i2,j2,k2);
-//                  myPrintMatrix(stdout,Jl.mati(s,ss)); 
-//                 }
+if (do_verbose==1&&ini.no_hkls){
+                  fprintf(stdout,"#J(s=%i%i%i,s''=%i%i%i)=\n",i1,j1,k1,i2,j2,k2);
+                  myPrintMatrix(stdout,J.mati(s,ss)); 
+                  fprintf(stdout,"#sqr(gamma_s=%i%i%i)=\n",i1,j1,k1);
+                  myPrintVector(stdout,md.sqrt_gamma(i1,j1,k1));
+                  fprintf(stdout,"#U(s=%i%i%i)=\n",i1,j1,k1);
+                  myPrintMatrix(stdout,md.U(i1,j1,k1));
+                  fprintf(stdout,"#sqr(gamma_s=%i%i%i)=\n",i2,j2,k2);
+                  myPrintVector(stdout,md.sqrt_gamma(i2,j2,k2));
+                  fprintf(stdout,"#U(s=%i%i%i)=\n",i2,j2,k2);
+                  myPrintMatrix(stdout,md.U(i2,j2,k2));
+                  fprintf(stdout,"#sqr(gamma_s) U(s)T* J(s=%i%i%i,s''=%i%i%i) U(s'') sqr(gamma_s'')*=\n",i1,j1,k1,i2,j2,k2);
+                  myPrintMatrix(stdout,Jl.mati(s,ss)); 
+                 }
   }}}
  }}}
 
 
 // calculate Ac
-if(do_verbose==1){fprintf(stdout,"#calculating matrix A and J(Q) \n");}
+if(do_verbose==1){fprintf(stdout,"->A(Q) ");fflush(stdout);}
 // Ac  is the matrix A which is given in manual chapter 9.2.1 (eq (30) ff) 
 // -- diagonalization gives omega_r and Tau
    ComplexMatrix Ac(1,dimA,1,dimA);
@@ -904,7 +903,7 @@ if(do_verbose==1){fprintf(stdout,"#calculating matrix A and J(Q) \n");}
                        if(md.delta(i1,j1,k1)(b)<0){Lambda(s,s)=-1;}else{Lambda(s,s)=+1;}
                        Ac(s,s)=md.delta(i1,j1,k1)(b)*Lambda(s,s);
                      
-      if(do_verbose==1){fprintf(stdout,"#i=%i j=%i k=%i atomnr=%i trans=%i ... s=%i ",i1,j1,k1,l1,t1,s);
+      if(do_verbose==1&&ini.no_hkls){fprintf(stdout,"#i=%i j=%i k=%i atomnr=%i trans=%i ... s=%i ",i1,j1,k1,l1,t1,s);
                         fprintf(stdout,"#lambda(%i,%i)xdelta(%i)=%g + i %g\n",s,s,s,real(Ac(s,s)),imag(Ac(s,s)));
                        }
       }} 
@@ -933,7 +932,7 @@ if(do_verbose==1){fprintf(stdout,"#calculating matrix A and J(Q) \n");}
 
 // printout Fouriertransform of matrix jq
 if (do_jqfile){
-       if (do_verbose==1)
+       if (do_verbose==1&&ini.no_hkls)
        {//fprintf (jqfile, "#spin (%i*r1 %i*r2 %i*r3) - spin (%i*r1 %i*r2 %i*r3)\n",i1,j1,k1,i2,j2,k2);
          myPrintMatrix(stdout,J_Q,"J(Q)"); 
        }
@@ -943,7 +942,7 @@ if (do_jqfile){
          ComplexMatrix eigenvectors(1,ini.nofcomponents*ini.mf.n()*inputpars.cs.nofatoms,1,ini.nofcomponents*ini.mf.n()*inputpars.cs.nofatoms);
          myEigenSystemHermitean (J_Q,Tn,eigenvectors,sort=1,maxiter);
          i2=ini.nofcomponents*ini.mf.n()*inputpars.cs.nofatoms;
-       if(do_verbose==1)
+       if(do_verbose==1&&ini.no_hkls)
        {printf("#eigenvalues(highest corresponds to Tn, predicted magstructure)\n");
          myPrintVector(Tn); 
         printf("#eigenvectors(moment direction):\n");
@@ -1020,11 +1019,11 @@ if(qincr==-1){qincr=0;hkl2ijk(qijk,hkl, inputpars.cs.abc);qold=qijk;
                //-----------------------------------------------------------
                lastcputime=std::clock();
               } 
- if(do_verbose==1){fprintf(stdout,"#diagonalizing %ix%i DMD Eigenvalue prblem  A t = hbar omega Lambda t, Matrix  A=\n",dimA,dimA);
+ if(do_verbose==1&&ini.no_hkls){fprintf(stdout,"#diagonalizing %ix%i DMD Eigenvalue problem  A t = hbar omega Lambda t, Matrix  A=\n",dimA,dimA);
                            myPrintMatrix(Ac,"#Ac"); 
                            myPrintMatrix(Lambda,"#Matrix Lambda"); 
                    }
-
+if(do_verbose==1){fprintf(stdout,"->tau,E ");fflush(stdout);}
    // diagonalize Ac to get energies  and eigenvectors !!!
    Vector En(1,dimA);
    ComplexVector Enc(1,dimA);  // For complex eigenvalues in case the non-symmetric eigensolver is used.
@@ -1067,16 +1066,18 @@ if(qincr==-1){qincr=0;hkl2ijk(qijk,hkl, inputpars.cs.abc);qold=qijk;
             continue;
          }
       }
-      if(eigrval%2==1) fprintf(stderr,"# Warning: Trace matrix Lambda is not diagonal\n");
+      if(eigrval%2==1) fprintf(stderr,"# Warning mcdispit for Q=(%g,%g,%g): Trace matrix Lambda is not diagonal\n",hkl(1),hkl(2),hkl(3));
       notposdef = true;
                  }
    else if(eigrval<0 && eigrval>=-dimA) { // -dimA<eigrval<0 means algorithm did not converge.
+      fprintf(stderr,"# Warning mcdispit: for Q=(%g,%g,%g)\n",hkl(1),hkl(2),hkl(3));
       fprintf(stderr,"# The Hermitian-definite eigensolver failed to converge. Trying again with a non-symmetric eigensolver.\n");
       fprintf(stderr,"#   This can generate complex/imaginary eigenvalues, which will be output as comments in mcdisp.qei\n");
       fprintf(stderr,"#   without intensities. Real eigenvalues will be treated normally.\n");
       notposdef = true;
    }
    else if(eigrval<-dimA) {               // eigrval<-dimA means Ac is not positive definite;
+      fprintf(stderr,"# Warning mcdispit: for Q=(%g,%g,%g)\n",hkl(1),hkl(2),hkl(3));
       fprintf(stderr,"# At Q=(%g,%g,%g), the dynamical matrix Ac(Q) is not positive definite, so real eigenvalues are not guaranteed.\n",myround(hkl(1)),myround(hkl(2)),myround(hkl(3)));
       fprintf(stderr,"#   possible reason: magnetic structure in mcdisp.mf is metastable, leading to soft modes at this Q-vector which could\n");
       fprintf(stderr,"#   be a possible ordering wavevector for the actual stable structure. It could also be due to rounding errors.\n");
@@ -1097,7 +1098,7 @@ if(qincr==-1){qincr=0;hkl2ijk(qijk,hkl, inputpars.cs.abc);qold=qijk;
          //  here we  try to estimate how bad is the matrix Ac
          //  and increas sta by that amount ! 
            myEigenValuesHermitean (Ac,En,sort=1,maxiter); 
-            printf("Negative Eigenvalues of Ac:");
+            printf("Negative Eigenvalues of Ac(Q=(%g,%g,%g)):",hkl(1),hkl(2),hkl(3));
             for(i=1; i<=dimA; i++)if(En(i)<0){sta+=fabs(En(i));printf(" %g",En(i));}
             printf("\n");
       if(eigrval!=0)continue;  // if EigensystemGeneral fails continue
@@ -1120,10 +1121,10 @@ if(qincr==-1){qincr=0;hkl2ijk(qijk,hkl, inputpars.cs.abc);qold=qijk;
    }
    if(notnorm) {
     myPrintMatrix(stdout,test); 
- fprintf(stderr,"Error: eigenvectors t not correctly normalised\n"); 
+ fprintf(stderr,"Error: eigenvectors t not correctly normalised for Q=(%g,%g,%g)\n",hkl(1),hkl(2),hkl(3));
  fprintf(stderr,"   Press q to quit, or any other key to ignore this error.\n"); if(getchar()=='q') exit(1); }}
 //-------------------------------------------------------
- if(do_verbose==1){ fprintf(stdout,"#eigenvectors (matrix Tau):\n");
+ if(do_verbose==1&&ini.no_hkls){ fprintf(stdout,"#eigenvectors (matrix Tau):\n");
                     myPrintMatrix(stdout,Tau); 
                fprintf(stdout,"#saving the following eigenvalues (meV) to mcdisp.qom:\n");
    for (i=1;i<=dimA;++i){fprintf(stdout, " %4.4g",En(i));}
@@ -1154,7 +1155,7 @@ if(qincr==-1){qincr=0;hkl2ijk(qijk,hkl, inputpars.cs.abc);qold=qijk;
 #endif
   double DMDtotint=0,DMDtotintbey=0;
   ComplexMatrix chitot(1,3,1,3),chitotbey(1,3,1,3); chitot=0;chitotbey=0;
-  if(do_verbose==1){fprintf(stdout,"\n#calculating  intensities approximately ...\n");}
+  if(do_verbose==1){fprintf(stdout,"-> Intensities ");fflush(stdout);}
   intcalc_ini(ini,inputpars,md,do_Erefine,epsilon,do_verbose,do_gobeyond,calc_rixs,calcXobs,do_phonon,hkl);
   qold=qijk;hkl2ijk(qijk,hkl, inputpars.cs.abc);QQ=Norm(qijk);
 
@@ -1293,7 +1294,7 @@ if(qincr!=-1)
                         if(do_gobeyond==0) intsbey(i)=-1.1; else intsbey(i)=+1.1;
                       if (En(i)!=-DBL_MAX && // Matrix Ac is not +ve definite, and this eigenvalue is not real - don't do intensity
                           En(i)<=ini.emax&&En(i)>=ini.emin) // only do intensity calculation if within energy range
-                      {if(do_verbose)printf("calling thread %i ",num_threads_started);
+                      {if(do_verbose&&ini.no_hkls)printf("calling thread %i ",num_threads_started);
                        tin[num_threads_started]->En=En(i); tin[num_threads_started]->intensitybey=intsbey(i);tin[num_threads_started]->intensityP=intsP(i); 
                        tin[num_threads_started]->level = i;
                         #if defined  (__linux__) || defined (__APPLE__)
@@ -1500,7 +1501,7 @@ if(qincr!=-1)
                           case 6: rottouvw(chi,ini,inputpars.cs.abc);for(i1=1;i1<=3;++i1)for(j1=1;j1<=3;++j1) fprintf(foutqei," %4.4g %4.4g ",real(chi(i1,j1)),imag(chi(i1,j1)));break;
                          } }
                        fprintf(foutqei,"\n");
-                       if(do_verbose==1){fprintf(stdout, "#level %i IdipFF= %4.4g Ibeyonddip=%4.4g Iphonon=%4.4g\n",i,ints(i),intsbey(i),intsP(i));}
+                       if(do_verbose==1&&ini.no_hkls){fprintf(stdout, "#level %i IdipFF= %4.4g Ibeyonddip=%4.4g Iphonon=%4.4g\n",i,ints(i),intsbey(i),intsP(i));}
                       }
                      // printout eigenvectors only if evaluated during intensity calculation...
                   if (En(i)!=-DBL_MAX&&En(i)<=ini.emax&&En(i)>=ini.emin){ 
@@ -1883,14 +1884,9 @@ int main (int argc, char **argv)
  char prefix [MAXNOFCHARINLINE];prefix[0]='\0';
  double epsilon=0.05; //imaginary part of omega to avoid divergence
  double minE=-100000.0,maxE=+100000.0,pinit=SMALL_PROBABILITY,ninit=1e10;
- fprintf(stderr,"#***********************************************************************\n");
- fprintf(stderr,"#*\n");
- fprintf(stderr,"#* mcdisp - program to calculate the dispersion of magnetic excitations\n");
- fprintf(stderr,"#*\n");
- fprintf(stderr,"#* reference: M. Rotter et al. J. Appl. Phys. A74 (2002) 5751\n");
- fprintf(stderr,"#*            M. Rotter J. Comp. Mat. Sci. 38 (2006) 400\n");
- fprintf(stderr,"#***********************************************************************\n\n");
-int errexit=0;
+ fprintf(stdout,"#**************** %s - calculate the dispersion of excitations *****************\n",MCDISPVERSION);
+ fprintf(stdout,"#* M. Rotter et al. J. Appl. Phys. A74 (2002) 5751, J. Comp. Mat. Sci. 38 (2006) 400\n");
+ int errexit=0;
 //***************************************************************************************
 // check command line parameters 
 //***************************************************************************************
@@ -2024,12 +2020,8 @@ std::cout << "#! nofthreads= " << NUM_THREADS << " threads were used in parallel
 std::cout << "# mcdisp was compiled without parallel processing option " << std::endl;
 #endif
 }
-   fprintf(stderr,"#************************************************************\n");
-   fprintf(stderr,"#                    End of Program mcdisp\n");
-   fprintf(stderr,"# reference: M. Rotter et al. J. Appl. Phys. A74 (2002) 5751\n");
-   fprintf(stderr,"#            M. Rotter J. Comp. Mat. Sci. 38 (2006) 400\n");
-   fprintf(stderr,"#************************************************************\n");
-
+   fprintf(stdout,"#****************************** End of mcdispit ************************************\n");
+ 
 
  return(0);
  

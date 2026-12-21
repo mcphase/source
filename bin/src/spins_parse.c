@@ -469,12 +469,7 @@ bool parse_options(
         help();
         return false;
     }
-fprintf(stderr,"# ***********************************************************\n");
-fprintf(stderr,"# * spins - analyse mcphas output and display 3d graphics of*\n");
-fprintf(stderr,"# *  spins,moments,densities, etc at given H and T          *\n");
-fprintf(stderr,"# * Reference: M. Rotter PRB 79 (2009) 140405R              *\n");
-fprintf(stderr,"# * %s                                      *\n",MCPHASVERSION);
-fprintf(stderr,"# ***********************************************************\n");
+fprintf(stderr,"# ************spins - analyse %s  output******************\n",MCPHASVERSION);
  
 
 // check command line

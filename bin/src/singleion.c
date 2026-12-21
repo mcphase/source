@@ -742,7 +742,7 @@ if (!do_sipf)
               Estart,Esteps,E,dE,
               Hstart,Hsteps,dH,epsilon,lambda,X0,verbose,opmat,no_trs_write,HEnofcomp,calcX,unit,fitE);
             
-fprintf(stderr,"# **********************end of program singleion************************\n");
+fprintf(stdout,"# **********************end of program singleion************************\n");
 if(verbose)fprintf(stderr,"# ... you can now use 'cpsingleion' to calculate specific heat,\n"
        "#      entropy etc from results/*.levels.cef\n"
        "# **********************************************************************\n");

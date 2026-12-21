@@ -450,24 +450,25 @@ if (options.interaction.bvkEnabled &&
     std::vector<SpringConstant> springs =
         readBvkSpringFile(options.interaction.bvk);
 
-    std::cout << "\nBvK spring constants read: "
-              << springs.size() << '\n';
+    if (options.interaction.verbose){std::cout << "\nBvK spring constants read: "
+              << springs.size() << '\n';}
 
-    std::size_t totalMatches = 0;
+    
 
 calculateBvk(parameters, neighbourGenerator, springs);
 
+if (options.interaction.verbose){
 for (int atom = 1; atom <= parameters.cs.nofatoms; ++atom)
 {
     const Vector &mp = parameters.jjj[atom]->MODPARS;
 
-    std::cout << "atom " << atom << ": ";
+    std::cout << "#! atom_" << atom << "=";
     for (int i = 2; i <= 7; ++i)
         std::cout << mp(i) << (i == 7 ? '\n' : ' ');
 }
 
 // Print upper triangle of Cel.
-std::cout << "\nBvK Cel:\n";
+std::cout << "\n# BvK Cel:\n";
 
 for (int i = 1; i <= 6; ++i)
 {
@@ -477,7 +478,7 @@ for (int i = 1; i <= 6; ++i)
 }
 
 // Print G for the first atom.
-std::cout << "\nBvK G, atom 1:\n";
+/*std::cout << "\nBvK G, atom 1:\n";
 
 for (int i = 1; i <= 6; ++i)
 {
@@ -485,11 +486,10 @@ for (int i = 1; i <= 6; ++i)
        std::cout << (*parameters.jjj[1]->G)(i,j) << " ";
     std::cout << "\n";
 }
+*/
+}
 
 
-
-std::cout << "\nTotal BvK spring matches: "
-          << totalMatches << '\n';
 
 validateUniqueSipfFilenames(parameters);
 parameters.save_sipfs("./");

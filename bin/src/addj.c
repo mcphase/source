@@ -78,7 +78,7 @@ int main (int argc, char **argv)
 
  if(argc-ow>1){par b(argv[1+ow],verbose);
  if(n>0){b.set_nofcomponents(n);}  
-               a.add(b);}
+               a.add(b,verbose);}
 
   if(rml>0){a.remove_components(rml,rmh,verbose);}
 if(pa) a.print_interaction(stdout,pa,pi,prl,prh,pcl,pch);

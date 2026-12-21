@@ -41,7 +41,7 @@ extern void   sort(float * v,int jmin,int & jmax,int * jnew); // sorting functio
 void print_number(FILE* fout, double x, double threshold);
 
 // function to print to stderr estimate of time until program end
-void print_time_estimate_until_end(double ratio); //input :ratio = nofpointstodo / nofpointsdone
+void print_time_estimate_until_end(double ratio,const char * txt=nullptr); //input :ratio = nofpointstodo / nofpointsdone
 
 // parse a #! line for variables (a-z)
 extern void parseline(char * instr, parser & ob,int verbose=0);

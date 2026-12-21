@@ -60,12 +60,13 @@ EOF
 #open (Fout,">$ENV{'MCPHASE_DIR'}/bin/bat.bat");close Fout;
 #open (Fout,">$ENV{'MCPHASE_DIR'}/bin/bat");close Fout;
 exit(1);
-}else{print STDERR "#* $0 *\n";}
+}
 
 GetOptions("c=s"=>\$compare,
            "s=s"=>\$s,
            "var=s"=>\$r,
            "v"=>\$verbose);
+if(defined $verbose){print STDERR "#* $0 *\n";}
 
 if($ARGV[0]=~/H/){($cx)=($ARGV[0]=~m|H(.*)|);shift @ARGV;}else{$ARGV[0]=~s/x/*/g;$colx=eval $ARGV[0];shift @ARGV;}
 if($ARGV[0]=~/H/){($cy)=($ARGV[0]=~m|H(.*)|);shift @ARGV;}else{$ARGV[0]=~s/x/*/g;$coly=eval $ARGV[0];shift @ARGV;}
@@ -117,7 +118,7 @@ if(defined $compare)
  $d[0]=~s/\d/1/g;
  $d[0]=~s/X/0/g;
  $err=join("e",@d);
- print STDERR "accuracy=".$err."\n";
+ if(defined $verbose){print STDERR "accuracy=".$err."\n";}
  if(abs($compare-$yvalue)>abs($err))
 {die "Error getvalue comparing  $compare to extracted yvalue $yvalue from file $filename \n";}
 }

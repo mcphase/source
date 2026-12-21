@@ -511,19 +511,19 @@ if($symcol eq "" || join(",",@sympos)!~/[xyzXYZ]/) {
       $tstalias = $alias{$spagrp}; 
       if($tstalias eq "") { die "Error: Hermann-Maugin symbol '$spagrp' is not recognised.\n"; }
       if($tstalias =~ /S$/ && $spagrp !~ /1$/) { 
-        print "--------------------------------------------------------------------------------\n";
-        print "WARNING: Spacegroup '$spagrp' has 2 origin choices, but you have not specified\n";
-        print "   which one to use. Assuming origin choice 1 (see International Tables A).\n";
-        print "   This can lead to wrong atom positions (e.g. between spinel/pyrochlore lattices).\n";
-        print "   To specify choice 1, use '$spagrp 1' or '$spagrp S' in future.\n";
-        print "   To specify choice 2, use '$spagrp 2' or '$spagrp Z' in future.\n";
-        print "--------------------------------------------------------------------------------\n"; }
+        print STDERR "#--------------------------------------------------------------------------------\n";
+        print STDERR  "# WARNING cif2mcphas: Spacegroup '$spagrp' has 2 origin choices, but you have not specified\n";
+        print STDERR  "#   which one to use. Assuming origin choice 1 (see International Tables A).\n";
+        print STDERR  "#   This can lead to wrong atom positions (e.g. between spinel/pyrochlore lattices).\n";
+        print STDERR  "#   To specify choice 1, use '$spagrp 1' or '$spagrp S' in future.\n";
+        print STDERR  "#   To specify choice 2, use '$spagrp 2' or '$spagrp Z' in future.\n";
+        print STDERR  "#--------------------------------------------------------------------------------\n"; }
       $symops = $symop{$tstalias};
     }
     if($spagrp =~ /^\s+H/) { 
-      print STDERR "Warning: spacegroup $spagrp is an H-centred trigonal cell - this has not been tested.\n"; 
-      print STDERR "Please check the generated coordinates in the mcphas.j file carefully,\n";
-      print STDERR "or use mcphas2jvx to plot the positions to see they are what you expect.\n"
+      print STDERR "# Warning cif2mcphas: spacegroup $spagrp is an H-centred trigonal cell - this has not been tested.\n"; 
+      print STDERR "# Please check the generated coordinates in the mcphas.j file carefully,\n";
+      print STDERR "# or use mcphas2jvx to plot the positions to see they are what you expect.\n"
     }
     @sympos = split(";",$symops);
   } else {
@@ -575,10 +575,10 @@ if($symcol eq "" || join(",",@sympos)!~/[xyzXYZ]/) {
     }
   }
   if(defined $spagrp0 && $maxmatch>0) { 
-    print STDERR "WARNING: Hermann-Maugin symbol '$spagrp0' is not recognised. Guessing it should be '$spagrp'.\n"; 
+    print STDERR "# WARNING cif2mcphas: Hermann-Maugin symbol '$spagrp0' is not recognised. Guessing it should be '$spagrp'.\n"; 
   }
   if($maxmatch==0) { 
-    print STDERR "WARNING: Hermann-Maugin symbol '$spagrp' ";
+    print STDERR "# WARNING cif2mcphas: Hermann-Maugin symbol '$spagrp' ";
     if($spanum>0 && $spanum<231) { print STDERR "with ITC table number $spanum "; }
     print STDERR "is not recognised.\n";
   }
@@ -1487,8 +1487,9 @@ if($interact){
  }
  copy("mcphas_magnetic_atoms.j","mcphas.j");
  system ("spinsfromq $na $nb $nc $h $k $l > .cif2mcphas.sps");
- system ("spins -f .cif2mcphas.sps 1");
+ system ("spins -f .cif2mcphas.sps 1 > .cif2mcphas_spins.log");
  unlink(".cif2mcphas.sps");
+ unlink(".cif2mcphas_spins.log");
 unless(open(FIN, "results/spins.out")){die "Error cif2mcphas reading results/spins.out\n";}
 while (<FIN>) { last if ($_ =~/%SECTION 3/)   
               }
@@ -1584,7 +1585,12 @@ $rwv {"N6"}=0;$rwv {"C6"}=0;$rwv {"XI6"}=0;
                 if ($line=~/^(#!|[^#])*?\b$key\s*=/) 
                  {($v)=($line=~m|$key\s*=\s*([^\s][^>^<^=]+)|);
                                           @g=split(" ",$v);
-                                         unless($hash{$key} eq $g[0])
+                                         # unless($hash{$key} eq $g[0])
+my $a = 0 + $hash{$key};
+my $b = 0 + $g[0];
+my $scale = abs($a) > abs($b) ? abs($a) : abs($b);
+
+unless ($scale == 0 || abs($a - $b) <= 0.0001 * $scale)
 {print "Warning cif2mcphas: in elements.pl table is $key= $hash{$key} \n";
  print "          in  mcphaseexplorer/ions database $key= $g[0] - taking elements.pl table value\n"; 
 };

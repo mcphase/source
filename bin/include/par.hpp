@@ -67,7 +67,7 @@ void extend_unitcell(int & n1,int & n2,int & n3,int c1=1, int c2=1, int c3=1);
                        // note: c1,c2,c3 denotes the primitve subcell, which should
                        //       be heading the list of atoms in the supercell
                        
-void add(par & b); // add exchange parameters
+void add(par & b, int verbose); // add exchange parameters
 void scale(double scalefactor,double scaleGfactor); // scale all interaction parameters by scalefactor and G by scaleGfactor
 void shiftpos(Vector & dabc); // shift all atomic positions by da db dc = dabc
 void sort(); // sort all interaction parameters by increasing distance

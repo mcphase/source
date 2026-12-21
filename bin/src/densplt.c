@@ -49,13 +49,8 @@ void help_and_exit()
 // main program
 int main (int argc, char **argv)
 {
-printf("***********************************************************\n");
-printf("*\n");
-printf("* densplt - program to display charge density of \n");
-printf("*           an ion given its CF pars, T and effective H\n");
-printf("* Reference: M. Rotter PRB 79 (2009) 140405R\n");
-printf("* %s\n",MCPHASVERSION);
-printf("***********************************************************\n");
+printf("*********densplt - program to display charge/spin/moment/current density *************\n");
+printf("******* %s - M. Rotter PRB 79 (2009) 140405R ******\n",MCPHASVERSION);
 // check command line
 if (argc < 7){help_and_exit();}
 
@@ -283,10 +278,7 @@ if(gp.show_pointcharges>0) nofpc=read_pointcharge_parameters(gp,cs.sipffilenames
   gp.gridi=200;gp.gridj=200;gp.gridk=1;
   s.cd(fout,cs,gp,ev_real,ev_imag,0.0,hkl,T,h,Hext);
   fclose (fout);
-fprintf(stderr,"# ************************************************************************\n");
-fprintf(stderr,"# *             end of program densplt\n");
-fprintf(stderr,"# * Reference: M. Rotter PRB 79 (2009) 140405R\n");
-fprintf(stderr,"# * \n");
+fprintf(stderr,"# *********************end of program densplt*****************************\n");
 fprintf(stderr,"# * view jvx file by:\n");
 fprintf(stderr,"# * javaview results/densplt.jvx\n");
 fprintf(stderr,"# * displaycontour 2 3 4 results/densplti.grid\n");

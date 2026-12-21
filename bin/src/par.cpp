@@ -135,7 +135,7 @@ void par::load (const char *filejjj,int  verbose)
  if  (ferror(fin_coq)==1)
   {fprintf(stderr,"ERROR Reading file %s\n",filejjj);exit(1);}
   fclose (fin_coq);
-  fprintf(stderr,"#Finished Reading file %s\n",filejjj);
+  if(verbose!=0)fprintf(stderr,"#Finished Reading file %s\n",filejjj);
 //myPrintMatrix(stdout,(*(*jjj[1]).G));
 
 }
@@ -410,15 +410,14 @@ Omega/=factor;
            }// ------------------------
          }}}}
     }}
-else{bool distributemess=false;
+else{static bool distributemess=false;
      for(int i=1;i<=distribute.Rhi();++i){int sl=(int)distribute(i,1);
 if(distribute(i,2)<0) {(*jjj[sl]).charge+=fabs(distribute(i,2))*(*jjj[n]).charge;
-if(distributemess==false){distributemess=true;fprintf(stderr,"Resetting charges in sipf files: ");
+if(distributemess==false){distributemess=true;fprintf(stderr,"# reduce_unitcell - resetting charges in sipf files\n");
                           }
-fprintf(stderr,"atom %i, %s charge -> %g   ",sl,(*jjj[sl]).sipffilename,(*jjj[sl]).charge);
+if(verbose!=0)fprintf(stderr,"atom %i, %s charge -> %g \n",sl,(*jjj[sl]).sipffilename,(*jjj[sl]).charge);
 (*jjj[sl]).save_sipf("./"); }
        }
- if(distributemess==true)fprintf(stderr,"\n");
    }
 
 // now completeley remove ion from the table of interactions jjj
@@ -533,7 +532,7 @@ Vector hkl(1,3),hkl_rint(1,3);
 
 }
 
-void par::add (par & p1)
+void par::add (par & p1,int verbose)
 {int i,i1;
     if (Norm(cs.abc-p1.cs.abc)>0.0001){fprintf(stderr,"ERROR adding parameter sets: lattice parameters abc not equal\n");exit(EXIT_FAILURE);}
 //    if (cs.nofcomponents!=p1.cs.nofcomponents)
@@ -558,20 +557,20 @@ if(p1.cs.nofatoms<cs.nofatoms)
 i1=i;
 while(Norm((*jjj[i1]).xyz-(*p1.jjj[i]).xyz)>0.0001)
 {if(i1==i){if(atpos_problem==false)
- {atpos_problem=true;fprintf(stderr,"# Problem program addj: atomic positions da db dc in files %s and %s do not match - trying to find matching atoms ... \n",filename,p1.filename);
- fprintf(stderr,"# atom_number da db dc (in %s) da db dc (in %s) -> matching position of atom_number in %s\n",filename,p1.filename,filename);
+ {atpos_problem=true;fprintf(stderr,"# Warning in addj: atomic positions da db dc in files %s and %s do not match - trying to find matching atoms ... \n",filename,p1.filename);
+ if(verbose!=0)fprintf(stderr,"# atom_number da db dc (in %s) da db dc (in %s) -> matching position of atom_number in %s\n",filename,p1.filename,filename);
  }
- fprintf(stderr,"# %i    %g %g %g          %g %g %g ",
-i1,(*jjj[i1]).xyz(1),(*jjj[i1]).xyz(2),(*jjj[i1]).xyz(3),(*p1.jjj[i]).xyz(1),(*p1.jjj[i]).xyz(2),(*p1.jjj[i]).xyz(3));
+ if(verbose!=0){fprintf(stderr,"# %i    %g %g %g          %g %g %g ",
+i1,(*jjj[i1]).xyz(1),(*jjj[i1]).xyz(2),(*jjj[i1]).xyz(3),(*p1.jjj[i]).xyz(1),(*p1.jjj[i]).xyz(2),(*p1.jjj[i]).xyz(3));}
           }
 if(i1==cs.nofatoms)i1=0;
 ++i1;
-if(i1==i){fprintf(stderr," -> no matching atom found: adding new atom with sipffilename=%s atom number ",(*p1.jjj[i]).sipffilename);
+if(i1==i){if(verbose!=0)fprintf(stderr," -> no matching atom found: adding new atom with sipffilename=%s atom number ",(*p1.jjj[i]).sipffilename);
 newatom(p1.jjj[i]);i1=cs.nofatoms;
 (*jjj[i1]).scalepars(0.0,0.0); // set jjjpars to zero - because there comes the add command in line 242
  }
 }
-if(i1!=i){fprintf(stderr," -> %i\n",i1);}
+if(i1!=i){if(verbose!=0)fprintf(stderr," -> %i\n",i1);}
     if (strcmp((*jjj[i1]).sipffilename,(*p1.jjj[i]).sipffilename)!=0){
     fprintf(stderr,"# Warning program addj: adding parameter sets atom %i sipffilename %s does not match %s - taking %s for output\n",
 i,(*jjj[i]).sipffilename,(*p1.jjj[i]).sipffilename,(*jjj[i]).sipffilename);}

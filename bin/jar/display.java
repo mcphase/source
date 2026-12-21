@@ -703,12 +703,14 @@ plot.setDomainGridlinePaint(Color.BLACK);
      yAxis.setRange(ymin-(ymax-ymin)*0.04,ymax+(ymax-ymin)*0.04);
   if(logy){
      LogAxis ylogAxis = new LogAxis(yText);
+     ylogAxis.setNumberFormatOverride(new DecimalFormat("0.###"));
       if(ymin-(ymax-ymin)*0.04>0)
      {ylogAxis.setRange(ymin-(ymax-ymin)*0.04,ymax+(ymax-ymin)*0.04);}
      plot.setDomainAxis(0,ylogAxis);
         }
   if(logx){
      LogAxis xlogAxis = new LogAxis(xText);
+     xlogAxis.setNumberFormatOverride(new DecimalFormat("0.###"));
      xlogAxis.setLowerMargin(0.15);
      xlogAxis.setUpperMargin(0.15);
      if(xmin-(xmax-xmin)*0.04>0)

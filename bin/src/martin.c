@@ -133,7 +133,7 @@ char * mystrnstr(const char *s, const char *find, size_t slen)
 }
 
 // function to print to stdout estimate of time until program end, timer initialize with ratio=-1
-void print_time_estimate_until_end(double ratio) //input :ratio = nofpointstodo / nofpointsdone
+void print_time_estimate_until_end(double ratio,const char * txt ) //input :ratio = nofpointstodo / nofpointsdone
 {static std::clock_t last_call_time=0; 
  static std::clock_t startcputime=0;
  if(last_call_time==0||ratio==-1){last_call_time=std::clock();startcputime=last_call_time;}
@@ -148,6 +148,7 @@ void print_time_estimate_until_end(double ratio) //input :ratio = nofpointstodo 
     time_t curtime;
     struct tm *loctime;    
     curtime=time(NULL)+time_until_end/(double)CLOCKS_PER_SEC;loctime=localtime(&curtime);
+    if(txt!=nullptr)fprintf(stderr,"%s",txt);
     fprintf(stderr,"- end ~at %.*s",(int)strlen(asctime(loctime)) - 1,asctime(loctime));
     int min=(time_until_end/(double)CLOCKS_PER_SEC)/60;if(min<2){
     fprintf(stderr," in %i s.",(int)(time_until_end/(double)CLOCKS_PER_SEC));
@@ -165,6 +166,7 @@ void print_time_estimate_until_end(double ratio) //input :ratio = nofpointstodo 
             else {fprintf(stderr," in %i years.",years);}
      }}}}
     last_call_time=std::clock();
+    fprintf(stderr,"\n");
    }
 }
 

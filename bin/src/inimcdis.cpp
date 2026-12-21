@@ -132,7 +132,7 @@ void inimcdis::helpexit() // type info and error exit
             "                      -XM for magnetic susceptibility e.g. to calculate EPR spectra \n"
             );
     printf (" -d            ... calculate intensities in dipole approximation only\n");
-    printf (" -v            ... verbose\n");
+    printf (" -v            ... verbose mode, if used with option -hkl it will print all matrices: A, lambda, U, J(q) ... \n");
     printf (" -a            ... do not overwrite output files in results - append results\n");
     printf (" -A            ... do not overwrite output files - compare hkl's to be calculated with existing list in mcdisp.qom and\n");
     printf ("                   continue calculation at last matching q vector\n");
@@ -430,7 +430,7 @@ int inimcdis::extract_match(bool & findnewmatch, int & n,char**lofpref ,char * i
     ++i;}
     if(i==n&&mm==false){lofpref[i]=new char [strlen(prefvar)+2];snprintf(lofpref[i],strlen(prefvar)+1,"%s",prefvar);
                           snprintf(prefix,MAXNOFCHARINLINE,"%s",prefvar);
-                     ++n; findnewmatch=false;printf("new matching prefix found: %s\n",lofpref[i]);
+                     ++n; findnewmatch=false;printf("# new matching prefix found: %s\n",lofpref[i]);
             }
    }// no new match -> extract without prefix
    else
@@ -461,21 +461,22 @@ int inimcdis::load (int & nofinis,char**lofpref,char * mffile,char * pref,int & 
   char instr[MAXNOFCHARINLINE],hklfile[MAXNOFCHARINLINE],hklline[MAXNOFCHARINLINE],somestring[MAXNOFCHARINLINE];
   int nofhkllists=1; parser ob;
   Hext=0; Habc=0;Eabc=0;
-  FILE *fin,*finhkl;float NN,M,h0,k0,l0,h1,k1,l1,hN,kN,lN,hM,kM,lM;
+  FILE *fin,*finhkl,*finmf;float NN,M,h0,k0,l0,h1,k1,l1,hN,kN,lN,hM,kM,lM;
    strcpy(prefix,pref); // set prefix
+ fin = fopen(parfile, "rb"); if (fin==NULL) { return 1;}
  // ****************************** read mf configuration from mffile *****************************************  
- fin=fopen(mffile,"rb");
-   if (fin==NULL) {fprintf(stderr,"#Warning - file %s not found - trying to read mcdisp.mf\n",mffile);
-   snprintf(mffile,MAXNOFCHARINLINE,"mcdisp.mf");fin=fopen(mffile,"rb");
-    if (fin==NULL) {fprintf(stderr,"Warning - file %s not found - doing calculation at T=300K assuming zero mean and external fields / stress\n",mffile);
+ finmf=fopen(mffile,"rb");
+   if (finmf==NULL) {if(lofpref!=NULL)fprintf(stdout,"# file %s not found - trying to read mcdisp.mf\n",mffile);
+   snprintf(mffile,MAXNOFCHARINLINE,"mcdisp.mf");finmf=fopen(mffile,"rb");
+    if (finmf==NULL) {if(lofpref!=NULL)fprintf(stderr,"# Warning mcdisp - file %s not found - doing calculation at T=300K assuming zero mean and external fields / stress\n",mffile);
     }
    }
  snprintf(mf_file,MAXNOFCHARINLINE,"results/_%s",mffile); // store filename of mffile used
- if(fin==NULL){snprintf(instr,MAXNOFCHARINLINE,"#!T=300 Ha=0 Hb=0 Hc=0 n=1 spins nofatoms=1 in primitive basis nofcomponents=%i - configuration",nofcomponents);
+ if(finmf==NULL){snprintf(instr,MAXNOFCHARINLINE,"#!T=300 Ha=0 Hb=0 Hc=0 n=1 spins nofatoms=1 in primitive basis nofcomponents=%i - configuration",nofcomponents);
  T=300; Hext=0;nofatoms=nofat;nofcomponents=nofcomp;
 }else {instr[0]='#';  instr[1]='\0';long int pos;
-  while(instr[strspn(instr," \t")]=='#'){pos=ftell(fin);fgets(instr,MAXNOFCHARINLINE,fin);
-  while(instr[strspn(instr," \t")]=='#'&&instr[strspn(instr," \t#")]!='!'){ pos=ftell(fin);fgets(instr,MAXNOFCHARINLINE,fin);}
+  while(instr[strspn(instr," \t")]=='#'){pos=ftell(finmf);fgets(instr,MAXNOFCHARINLINE,finmf);
+  while(instr[strspn(instr," \t")]=='#'&&instr[strspn(instr," \t#")]!='!'){ pos=ftell(finmf);fgets(instr,MAXNOFCHARINLINE,finmf);}
   if(instr[strspn(instr," \t#")]=='!'){
   parseline(instr,ob);
   extract(instr,"T",T,ob); 
@@ -515,10 +516,10 @@ int inimcdis::load (int & nofinis,char**lofpref,char * mffile,char * pref,int & 
   if(verbose!=0)printf("# reading mean field configuration from file %s mf=gj muB heff [meV]\n#%s \n",mffile,instr);
   if(nofcomponents!=nofcomp){fprintf(stderr,"ERROR loading mean field configuration nofcomponents from mcphas.j (%i) different from file %s (%i)\n",nofcomp,mffile,nofcomponents);exit(EXIT_FAILURE);}
   if(nofatoms!=nofat){fprintf(stderr,"ERROR loading mean field configuration nofatoms from mcphas.j (%i) different from file %s (%i)\n",nofat,mffile,nofatoms);exit(EXIT_FAILURE);}
-  fseek(fin,pos,SEEK_SET);
-  if(mf.load(fin)==0)
+  fseek(finmf,pos,SEEK_SET);
+  if(mf.load(finmf)==0)
    {fprintf(stderr,"ERROR loading mean field configuration\n");exit(EXIT_FAILURE);}
-  fclose(fin);
+  fclose(finmf);
  }
 
  strcpy(info,instr);
@@ -541,10 +542,8 @@ int inimcdis::load (int & nofinis,char**lofpref,char * mffile,char * pref,int & 
   qmin=0;qmax=0;deltaq=0;
  // ******************************** reading parameters  from mcdisp.par run 1 to determine i=nofhkls-estimate****************************************************
   int i=0,hklblock=0,QxQyQzblock=0,j;
-  if(verbose)printf("reading file %s\n",parfile);
-  fin = fopen(parfile, "rb"); 
-if (fin==NULL) { return 1;
-}else
+  if(verbose)printf("# reading file %s\n",parfile);
+ 
 {   
   while (fgets(instr,MAXNOFCHARINLINE,fin)!=NULL)
   {++i; // i is used to estimate an upper boundary for the number of hkls in the hkl list 
@@ -669,7 +668,7 @@ if (fin==NULL) { return 1;
      hklblock+=1-extract_match( findnewmatch,nofinis,lofpref,instr,prefix,"deltak",deltaq[2],ob); 
      hklblock+=1-extract_match( findnewmatch,nofinis,lofpref,instr,prefix,"deltal",deltaq[3],ob); 
      if(hklblock==9){++nofhkllists;hklblock=0;hklfile_start_index[nofhkllists]=nofhkls+1;
-                    printf("# ... hklblock hklmin(%g %g %g) to hklmax(%g %g %g) with hklstepsize (%g %g %g)\n",qmin(1),qmin(2),qmin(3),qmax(1),qmax(2),qmax(3),deltaq(1),deltaq(2),deltaq(3));
+                if(lofpref!=NULL)printf("# ... hklblock hklmin(%g %g %g) to hklmax(%g %g %g) with hklstepsize (%g %g %g)\n",qmin(1),qmin(2),qmin(3),qmax(1),qmax(2),qmax(3),deltaq(1),deltaq(2),deltaq(3));
                    for(h1=qmin(1);h1<=qmax(1);h1+=deltaq(1))
                    for(k1=qmin(2);k1<=qmax(2);k1+=deltaq(2))
                    for(l1=qmin(3);l1<=qmax(3);l1+=deltaq(3))
@@ -691,7 +690,7 @@ if (fin==NULL) { return 1;
      QxQyQzblock+=1-extract_match( findnewmatch,nofinis,lofpref,instr,prefix,"deltaQy",deltaq[2],ob); 
      QxQyQzblock+=1-extract_match( findnewmatch,nofinis,lofpref,instr,prefix,"deltaQz",deltaq[3],ob); 
      if(QxQyQzblock==9){++nofhkllists;hklblock=0;hklfile_start_index[nofhkllists]=nofhkls+1;
-                    printf("# ... hklblock hklmin(%g %g %g) to hklmax(%g %g %g) with hklstepsize (%g %g %g)\n",qmin(1),qmin(2),qmin(3),qmax(1),qmax(2),qmax(3),deltaq(1),deltaq(2),deltaq(3));
+                  if(lofpref!=NULL)  printf("# ... hklblock hklmin(%g %g %g) to hklmax(%g %g %g) with hklstepsize (%g %g %g)\n",qmin(1),qmin(2),qmin(3),qmax(1),qmax(2),qmax(3),deltaq(1),deltaq(2),deltaq(3));
                    for(qijk(1)=qmin(1);qijk(1)<=qmax(1);qijk(1)+=deltaq(1))
                    for(qijk(2)=qmin(2);qijk(2)<=qmax(2);qijk(2)+=deltaq(2))
                    for(qijk(3)=qmin(3);qijk(3)<=qmax(3);qijk(3)+=deltaq(3))
@@ -716,7 +715,7 @@ if (fin==NULL) { return 1;
                    if(extract(instr,"lM",lM)){printf("error mcdisp reading %s: in hklplane - lM not found",parfile);exit (EXIT_FAILURE);}
                    if(extract(instr,"Nstp",NN)){printf("error mcdisp reading %s: in hklplane - Nstp  not found",parfile);exit (EXIT_FAILURE);}
                    if(extract(instr,"Mstp",M)){printf("error mcdisp reading %s: in hklplane - Mstp  not found",parfile);exit (EXIT_FAILURE);}
-                   printf("# ... hklplane (%g %g %g) to (%g %g %g) with %g points to (%g %g %g) with %g points\n",h0,k0,l0,hN,kN,lN,NN,hM,kM,lM,M);
+                   if(lofpref!=NULL)printf("# ... hklplane (%g %g %g) to (%g %g %g) with %g points to (%g %g %g) with %g points\n",h0,k0,l0,hN,kN,lN,NN,hM,kM,lM,M);
                    ++nofhkllists;hklfile_start_index[nofhkllists]=nofhkls+1;
                    for(int ii=1;ii<=NN;++ii)for(j=1;j<=M;++j){++nofhkls; hkls[nofhkls]=new double [NOFHKLCOLUMNS+1];
                                      hkls[nofhkls][0]=3;
@@ -739,7 +738,7 @@ if (fin==NULL) { return 1;
                    if(extract(instr,"QzM",lM)){printf("error mcdisp reading %s: in QxyQzplane - QzM not found",parfile);exit (EXIT_FAILURE);}
                    if(extract(instr,"Nstp",NN)){printf("error mcdisp reading %s: in QxyQzplane - Nstp  not found",parfile);exit (EXIT_FAILURE);}
                    if(extract(instr,"Mstp",M)){printf("error mcdisp reading %s: in QxyQzplane - Mstp  not found",parfile);exit (EXIT_FAILURE);}
-                   printf("# ... QxyQzplane (%g %g %g) to (%g %g %g) with %g points to (%g %g %g) with %g points\n",h0,k0,l0,hN,kN,lN,NN,hM,kM,lM,M);
+                   if(lofpref!=NULL)printf("# ... QxyQzplane (%g %g %g) to (%g %g %g) with %g points to (%g %g %g) with %g points\n",h0,k0,l0,hN,kN,lN,NN,hM,kM,lM,M);
                    ++nofhkllists;hklfile_start_index[nofhkllists]=nofhkls+1;
                    for(int ii=1;ii<=NN;++ii)for(j=1;j<=M;++j){++nofhkls; hkls[nofhkls]=new double [NOFHKLCOLUMNS+1];
                                      hkls[nofhkls][0]=3;
@@ -763,7 +762,7 @@ if (fin==NULL) { return 1;
                    if(extract(instr,"kN",kN)){printf("error mcdisp reading %s: in hklline - kN not found",parfile);exit (EXIT_FAILURE);}
                    if(extract(instr,"lN",lN)){printf("error mcdisp reading %s: in hklline - lN not found",parfile);exit (EXIT_FAILURE);}
                    if(extract(instr,"Nstp",NN)){printf("error mcdisp reading %s: in hklline - Nstp  not found",parfile);exit (EXIT_FAILURE);}
-                    printf("# ... hklline (%g %g %g) to (%g %g %g) with %g points\n",h1,k1,l1,hN,kN,lN,NN);
+                   if(lofpref!=NULL) printf("# ... hklline (%g %g %g) to (%g %g %g) with %g points\n",h1,k1,l1,hN,kN,lN,NN);
                    ++nofhkllists;hklfile_start_index[nofhkllists]=nofhkls+1;
                    for(int ii=1;ii<=NN;++ii){++nofhkls; hkls[nofhkls]=new double [NOFHKLCOLUMNS+1];
                                      hkls[nofhkls][0]=3;
@@ -781,7 +780,7 @@ if (fin==NULL) { return 1;
                    if(extract(instr,"QyN",kN)){printf("error mcdisp reading %s: in hklline - kN not found",parfile);exit (EXIT_FAILURE);}
                    if(extract(instr,"QzN",lN)){printf("error mcdisp reading %s: in hklline - lN not found",parfile);exit (EXIT_FAILURE);}
                    if(extract(instr,"Nstp",NN)){printf("error mcdisp reading %s: in hklline - N  not found",parfile);exit (EXIT_FAILURE);}
-                    printf("# ... QxQyQzline (%g %g %g)/A to (%g %g %g)/A with %g points\n",h1,k1,l1,hN,kN,lN,NN);
+                   if(lofpref!=NULL) printf("# ... QxQyQzline (%g %g %g)/A to (%g %g %g)/A with %g points\n",h1,k1,l1,hN,kN,lN,NN);
                    ++nofhkllists;hklfile_start_index[nofhkllists]=nofhkls+1;
                    for(int ii=1;ii<=NN;++ii){++nofhkls; hkls[nofhkls]=new double [NOFHKLCOLUMNS+1];
                                      hkls[nofhkls][0]=3;
@@ -847,7 +846,7 @@ inimcdis::inimcdis(const char * file,char * pref,char * mffile,
  info= new char [MAXNOFCHARINLINE];
   prefix = new char[MAXNOFCHARINLINE];
   strcpy(prefix,pref);
-  if(load(mffile,pref,do_jqfile, abc,nofcomp,nofat)!=0){if(pref[0]!='\0'){fprintf(stderr,"File %s not found - trying %s\n",parfile,file);
+  if(load(mffile,pref,do_jqfile, abc,nofcomp,nofat)!=0){if(pref[0]!='\0'){fprintf(stdout,"# File %s not found - trying %s\n",parfile,file);
                 strcpy(parfile,file);}
                 if(load(mffile,pref,do_jqfile, abc,nofcomp,nofat)!=0){
     fprintf(stderr,"# Warning: Cannot load file %s - using default values ! \n",parfile); 

@@ -519,7 +519,7 @@ double physproperties::save ( const char * filemode, int & htfailed,inipar & ini
   Vector M(1,3); M=mu0M();// magnetisation mu0*M(Tesla) 
   Vector P(1,3); P=Pdiveps0(); //  Polarisation/epsilon0 (V/m)
 
-  printf("saving properties for ");ini.print_usrdefcols(stdout,x,y,T,Hint,inputpars.cs.abc,M,P,true);
+  printf("#! saving properties for ");ini.print_usrdefcols(stdout,x,y,T,Hint,inputpars.cs.abc,M,P,true);
   if(ortho==0){printf(" Hi=%g Hj=%g Hk=%g ",Hint(1),Hint(2),Hint(3));}
   printf("\n");
 char outfilename[MAXNOFCHARINLINE];

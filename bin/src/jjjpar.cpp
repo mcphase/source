@@ -685,7 +685,7 @@ default:
         for (int i = 1; i <= MODPARS.Hi(); ++i)
         {
             char name[32];
-            sprintf(name, "MODPAR%d", i);
+            std::snprintf(name, sizeof(name), "MODPAR%d", i);
             setvar(instr, name, MODPARS(i));
         }
 

@@ -123,31 +123,32 @@ printf (" 	- parallel processing: the number of threads can be set by the enviro
 printf (" 		   MCPHASE_NOFTHREADS or by the variable nofthreads in mpchas.ini\n");
       exit (EXIT_FAILURE);
 } 
-
-    void inipar::finish_mcphas()
-{
-printf("RESULTS saved in directory ./results/  - files:\n");
-   printf("#RESULTS saved in directory ./results/  - files:\n");
-   printf("#  %smcphas.fum  - total magnetic moment, energy at different T,H\n",prefix);
-   printf("#  %smcphas.sps  - stable configurations at different T,H\n",prefix);
-   printf("#  %smcphas.mf   - mean fields at different T,H\n",prefix);
-   printf("#  %smcphas.hkl  - strong magnetic satellites, neutron diffraction intensity\n",prefix);
-   printf("#  %smcphas*.hkl - strong magnetic satellites, Fourier Comp.of moment in * dir\n",prefix);
-   printf("#  %smcphas*.j*  - JJ correlation functions (for exchange magnetostriction)\n",prefix);
+      void inipar::finish_mcphas()
+{  printf("#RESULTS saved in directory ./results/  - files:\n");
+   printf("#  %smcphas.fum  - (f)ree energy,energy (u),magnetic (m)oment,specific heat, strain tensor, electrical polarization\n",prefix);
+   printf("#  %smcphas.mf   - (m)ean (f)ields at different T,H\n",prefix);
    printf("#  %smcphas.xyt  - phasediagram (stable conf.nr, angular and multipolar moments)\n",prefix);
+   if(save_sps_file!=0)printf("#  %smcphas.sps  - stable (sp)in (s)tructure at different T,H\n",prefix);
+   if(maxnofhkls>0){printf("#  %smcphas.hkl  - strong magnetic satellites, neutron diffraction intensity\n",prefix);
+                    printf("#  %smcphas*.hkl - strong magnetic satellites, Fourier Comp.of moment in * dir\n",prefix);
+                    }
+   if(nofspincorrs>0)printf("#  %smcphas*.j*  - JJ correlation functions (for exchange magnetostriction)\n",prefix);
    if(testqs!=NULL)printf("#!  %smcphas.qvc  - ...corresponding table of all nqvc=%i qvector generated test configs\n",prefix,(*testqs).nofqs());
    if(testspins!=NULL)printf("#!  %smcphas.tst  - ...corresponding table of all ntst=%i configurations (except qvecs)\n",prefix,(*testspins).n);
-   printf("#  _%smcphas.*   - parameters read from input parameter files (.tst,.ini,.j)\n",prefix);
-   printf("#  ...         - and a copy of the single ion parameter files used.\n\n");
+   if(save_cvg_file!=0){printf("#  %smcphas.cvg - convergence information\n",prefix);}        
+   if(save_top_file!=0){printf("#  %smcphas.top - topological information\n",prefix);}        
+   if(save_meV_files!=0){printf("#  %s*.meV - individual energy contributions \n",prefix);}        
+   if(verbose){printf("#  _%smcphas.*   - parameters read from input parameter files (.tst,.ini,.j)\n",prefix);
+   printf("#  ...         - and a copy of the single ion parameter files used.\n\n");}
    double cpu_duration = (double)(std::clock() - startcputime) / (double)CLOCKS_PER_SEC;
    std::cout << "#! Total cputime=" << cpu_duration << " seconds [CPU Clock], " << calcmf_duration << " s for mean fields, "  << calcsps_duration << "s for <I>" << std::endl;
    std::cout << "#!nofHTpoints=" << nofstapoints << " H-T points in phasediagram successfully calculated" << std::endl;
    std::cout << "#!nofreppoints="<< nofreppoints << " points repeated ( nofconvrep=" << nofconvrep << " of which converged after repetition)" << std::endl;
    std::cout << "#!noffailedpoints=" << noffailedpoints << " H-T points in phasediagram failed to converge " << std::endl;
-   std::cout << "#!fecalc - free energy calculation was attempted noffecalccalls=" << nofcalls << " times"  << std::endl;
-   std::cout << "#!fecalc - free energy calculation was successful at noffecalcsuccess=" << successrate << " times"  << std::endl;
-   std::cout << "#!fecalc - free energy diverged maxnofloopsDIV=" << nofmaxloopDIV << " times because maxnofloops was reached" << std::endl;
-   std::cout << "#!fecalc - free energy diverged maxspinchangeDIV=" << nofmaxspinchangeDIV << " times because maxspinchange was reached" << std::endl;
+   std::cout << "#!free energy calculation attempted  noffecalccalls=" << nofcalls << " times"  << std::endl;
+   std::cout << "#!                    ... successful noffecalcsuccess=" << successrate << " times"  << std::endl;
+   std::cout << "#!                    ... diverged   maxnofloopsDIV=" << nofmaxloopDIV << " times because maxnofloops was reached" << std::endl;
+   std::cout << "#!                    ... diverged   maxspinchangeDIV=" << nofmaxspinchangeDIV << " times because maxspinchange was reached" << std::endl;
 
 if(sta>0&&!do_chi2){//sta will be >0 if there has been some attempt (file in fit/directory) to do calculation of sta
 if(nofstapoints>0)  { fprintf(stdout,"#! sta=%g\n",(nofstapoints+noffailedpoints)*sta/nofstapoints);}
@@ -502,7 +503,7 @@ void inipar::time_estimate_until_end(double x, double y)
     int nofysteps=(int)((ymax-ymin)/ystep); if(nofysteps==0){nofysteps=1;}
     int pointstodo=nofysteps*int((xmax-x)/xstep)+int((ymax-y)/ystep);
     if(Norm(xv)!=0||Norm(yv)!=0) // we are not in read file mode -> so do some time estimate
-    {print_time_estimate_until_end((double)pointstodo/(double)nofpoints);}
+    {print_time_estimate_until_end((double)pointstodo/(double)nofpoints,MCPHASVERSION);}
     //printf("%i  %i HTpoints to do.",nofysteps,pointstodo);
 
  
@@ -548,7 +549,7 @@ int inipar::extract_match(bool & findnewmatch, int & n,char**lofpref ,char * ins
     ++i;}
     if(i==n&&mm==false){lofpref[i]=new char [strlen(prefvar)+2];snprintf(lofpref[i],strlen(prefvar)+1,"%s",prefvar);
                           snprintf(prefix,MAXNOFCHARINLINE,"%s",prefvar);
-                     ++n; findnewmatch=false;printf("increase lofpref %s\n",lofpref[i]);
+                     ++n; findnewmatch=false;//printf("increase lofpref %s\n",lofpref[i]);
             }
    }// no new match -> extract without prefix
    else
@@ -934,7 +935,7 @@ void inipar::print (FILE * fout)
                   \n# to create a logfile of the propagation versus free energy  set logfevsQ to 1\n# (mind this uses a lot of disc space) \
                   \nlogfevsQ=%i\n \
                   \n# to save a mcphas.sps file with spin configurations \
-                  \nsave_sps_file=%i\n \ 
+                  \nsave_sps_file=%i\n \
                   \n# to save a mcphas.cvg file with convergence information \
                   \nsave_cvg_file=%i\n \
                   \n# to save a mcphas.top file with topology indices \
@@ -1130,10 +1131,12 @@ inipar::inipar (const char * file,char * pref,const char * prog)
   ipeps1=NULL;ipeps2=NULL;ipeps3=NULL;ipeps4=NULL;ipeps5=NULL;ipeps6=NULL;
   testqs=NULL;
   testspins=NULL;
-  printf("# reading file %s\n",savfilename);
-  if(load()!=0){if(pref[0]!='\0'){fprintf(stderr,"File %s not found - trying %s\n",savfilename,file);
+  printf("# reading file %s ",savfilename);
+  if(load()!=0){if(pref[0]!='\0'){printf(" ... File %s not found - trying %s",savfilename,file);
                 strcpy(savfilename,file);}
-                if(load()!=0){fprintf(stderr,"# Warning: Cannot load file %s - using default values ! \n",savfilename); 
+                if(load()!=0)
+ {fprintf(stderr,"\n# Warning: Cannot load file %s - using default values ! ",savfilename); 
+
   // set default values
   xv=0;xv(0)=1;yv=0;yv(3)=1;xmin=1;xmax=1;ymin=0;ymax=0;xstep=1;ystep=1;
   qmin=0;qmax=0;deltaq(1)=0.1;deltaq(2)=0.1;deltaq(3)=0.1;maxqperiod=1;maxnofspins=10;nofrndtries=0;nofMCsteps=0;
@@ -1207,8 +1210,8 @@ printf("nofstapoints=%i\n",nofstapoints);
   calcmf_duration=0;
   calcsps_duration=0;
 
-
-                              }
+}
+  printf("\n");
                 }
 }
 
@@ -1312,7 +1315,7 @@ inipars::inipars (const char * file,char * pref,const char * prog)
 // here we have to load inis[1...nofinis] with different prefixes matching pref - until no new matching
 // prefix is found ...
   while(nofinisold<nofinis&&nofinis<MAXNOFINIS)
-  {printf("nofinis=%i new inipar ...\n",nofinis);
+  {//printf("nofinis=%i new inipar ...\n",nofinis);
     inis[nofinis]=new inipar(file,pref,prog);
    nofinisold=nofinis;(*inis[nofinisold]).load(nofinis,lofprefixes);    
   }

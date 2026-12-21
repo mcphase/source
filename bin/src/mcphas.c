@@ -33,12 +33,10 @@ int main (int argc, char **argv)
   double sta=0;
   int nofreppoints=0,nofconvrep=0;
 
-fprintf(stderr,"**************************************************************************\n");
-//fprintf(stderr,"*%i %i %i\n",EDEADLK,EINVAL,ESRCH);
-fprintf(stderr,"*  %s \n",MCPHASVERSION);
-fprintf(stderr,"* program to calculate static magnetic properties (phase diagram)\n");
-fprintf(stderr,"* reference: M. Rotter JMMM 272-276 (2004) 481\n");
-fprintf(stderr,"**************************************************************************\n\n");
+//fprintf(stdout,"#**************************************************************************\n");
+//fprintf(stderr,"#*%i %i %i\n",EDEADLK,EINVAL,ESRCH);
+fprintf(stdout,"#****** %s - static magnetic properties, M.Rotter JMMM 272-276 (2004) 481*******\n",MCPHASVERSION);
+//fprintf(stdout,"#**************************************************************************\n\n");
   
 // check command line
 int errexit=0;char prefix [MAXNOFCHARINLINE];prefix[0]='\0';
@@ -199,7 +197,7 @@ T=0.0;h=0;
 // load testspinconfigurations (nooftstspinconfigurations,init-file,sav-file)
     strcpy(prefix,ini.prefix);strcpy(prefix+strlen(ini.prefix),"mcphas.tst");
     fin=fopen(prefix,"rb");if(fin==NULL)strcpy(prefix,"mcphas.tst");else    fclose(fin);
-    if(tracetest!=0){fprintf(stderr,"# ATTENTION: option -t %i - tracing only test structure number %i from file %s\n",tracetest,tracetest,prefix); }           
+    if(tracetest!=0){fprintf(stderr,"# mcphasit ATTENTION: option -t %i - tracing only test structure number %i from file %s\n",tracetest,tracetest,prefix); }           
     strcpy(outfilename,"./results/");strcpy(outfilename+10,ini.prefix);strcpy(outfilename+10+strlen(ini.prefix),"mcphas.tst");
     testspincf testspins (ini.maxnoftestspincf,prefix,outfilename,inputpars.cs.nofatoms,inputpars.cs.nofcomponents);
     ini.testspins=&testspins;
@@ -312,7 +310,7 @@ switch(nof_args){
 
     if (end > 0 && fseek(fin, current, SEEK_SET) == 0) {
         double frac = (double)(end-current) / (double)(current+1);
-        print_time_estimate_until_end(frac);
+        print_time_estimate_until_end(frac,MCPHASVERSION);
                                                        }
     }
 
@@ -474,11 +472,8 @@ for (int ithread=0; ithread<ini.nofthreads; ithread++) delete tin[ithread];
 #endif
 
  }
-   fprintf(stderr,"**********************************************\n");
-   fprintf(stderr,"          End of Program mcphas\n");
-   fprintf(stderr," reference: M. Rotter JMMM 272-276 (2004) 481\n");
-   fprintf(stderr,"**********************************************\n");
-if(sta>stamax){exit(EXIT_FAILURE);}
+   fprintf(stdout,"#************* end of mcphas ******************\n");
+   if(sta>stamax){exit(EXIT_FAILURE);}
 return(0);
 }
 

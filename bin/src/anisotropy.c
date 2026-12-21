@@ -162,7 +162,7 @@ if(poly==0){
   if(h(1)>0.001&&h(2)<0){phi=atan(h(2)/h(1))+2*PI;}
   if(h(1)<-0.001){phi=atan(h(2)/h(1))+PI;}
   double theta=acos(h(3)/H);
-  print_time_estimate_until_end((2*PI-az)/(az+2*PI/nofsteps));//ratio = nofpointstodo / nofpointsdone
+  print_time_estimate_until_end((2*PI-az)/(az+2*PI/nofsteps),"anisotropyit");//ratio = nofpointstodo / nofpointsdone
 
   jjj.mcalc(m,T,Hxc,h,jjj.Icalc_parstorage);
             //save physical properties of HT-point
@@ -185,7 +185,7 @@ else
     fprintf(fout,"%6.3f  %6.3f  %6.3f  %6.3f   %6.3f %6.3f %6.3f   %6.3f   %6.3f   %6.3f %6.3f %6.3f %6.3f\n",
            phi*180/PI,theta*180/PI,T(1),H,h(1),h(2),h(3),theta*180/PI,Norm(m.Column(1)),m(1,1),m(2,1),m(3,1),m.Column(1)*h/Norm(h)); 
   ++ct;mpoly+=h*m/Norm(h);
-print_time_estimate_until_end(16/(ct*dtheta*dtheta)-1);
+print_time_estimate_until_end(16/(ct*dtheta*dtheta)-1,"anisotropyit");
 
 
  }} 
@@ -291,7 +291,7 @@ if(poly==0){
       physprop.Hint(1)=h(1);
       physprop.Hint(2)=h(2);
       physprop.Hint(3)=h(3);
-   print_time_estimate_until_end((2*PI-az)/(az+2*PI/nofsteps));//ratio = nofpointstodo / nofpointsdone
+   print_time_estimate_until_end((2*PI-az)/(az+2*PI/nofsteps),"anisotropyit");//ratio = nofpointstodo / nofpointsdone
  //calculate physical properties at HT- point
    s=rephtcalc(physprop.Hint,T(1),ini,inputpars,testqs,testspins,physprop);
    //save physical properties of HT-point
@@ -326,7 +326,7 @@ for(int Ti=1;Ti<=Tsteps;++Ti){ // set field
 if(Ti==1)fprintf(fout,"%6.3f  %6.3f  %6.3f  %6.3f   %6.3f %6.3f %6.3f   %6.3f   %6.3f   %6.3f %6.3f %6.3f %6.3f\n",
            phi*180/PI,theta*180/PI,T(Ti),H,h(1),h(2),h(3),theta*180/PI,Norm(physprop.m),physprop.m(1),physprop.m(2),physprop.m(3),physprop.m*h/Norm(h));  
    ++ct;mpoly(Ti)+=physprop.m*h/Norm(h);
-print_time_estimate_until_end(16/(ct*dtheta*dtheta)-1);
+print_time_estimate_until_end(16/(ct*dtheta*dtheta)-1,"anisotropyit");
        
 }
  }} 

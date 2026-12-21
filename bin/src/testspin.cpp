@@ -57,7 +57,7 @@ void testspincf::save (const char*filename, const char * filemode)
     configurations[i]->print(fout);
     }
   fclose(fout);
-  printf("file %s saved\n",filename);
+ // printf("file %s saved\n",filename);
  }
 }
 
@@ -84,7 +84,7 @@ testspincf::testspincf (int & nofconf, const char * file,const char * savfile,in
      }
   else
     {
-  printf("reading file %s\n",file);
+  printf("#! reading file %s ",file);
    // input file header ------------------------------------------------------------------
   instr[0]='#';
    while (instr[strspn(instr," \t")]=='#') // pointer to 'ltrimstring' 
@@ -111,12 +111,13 @@ if (nofatoms!=na||nofcomponents!=nm)
         {delete configurations[i];
 	break;
 	}
-      printf("n1=%i n2=%i n3=%i\n",(*configurations[i]).na(),(*configurations[i]).nb(),(*configurations[i]).nc());
+      //printf("n1=%i n2=%i n3=%i\n",(*configurations[i]).na(),(*configurations[i]).nb(),(*configurations[i]).nc());
       configurations[i]->reduce();
       configurations[i]->wasstable=1; // inserted 25.12.15. MR to prevent overwriting of primary table
       }
  fclose (fin_coq);
  n=i-1;ninitial=i-1;
+  printf(" noftestspincf=%i\n",ninitial);
    }
 }
 
