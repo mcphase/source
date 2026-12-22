@@ -333,6 +333,15 @@ if (options.interaction.cfphEnabled &&
 }
 if (options.interaction.cfphEnabled)
 {
+ if (!options.interaction.npc)
+    {
+        makenn::writePointChargeFiles(
+            parameters,
+            neighbourGenerator,
+            options,
+            "results");
+    }
+
     makenn::CfphSiteMap siteMap =
         makenn::createCfphSites(parameters);
 
